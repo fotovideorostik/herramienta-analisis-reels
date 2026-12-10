@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelCurator Studio — Gestión y Revisión de Reels</title>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Custom scrollbar for sleek studio feel */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+    /* Smooth iframe container styling */
+    .reel-iframe-wrapper iframe {
+      border: 0 !important;
+      border-radius: 0.75rem;
+      width: 100%;
+      height: 100%;
+      background: #09090b;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
+            <i data-lucide="clapperboard" class="w-5 h-5"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">ReelCurator <span class="text-indigo-500">Studio</span></h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Archivo persistente en GitHub • Filtro Sid Cranoyers activo</p>
+          </div>
+        </div>
+
+        <!-- Global Action Controls -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          
+          <!-- Role Switcher Pill (Invitado vs Editor de Vídeos) -->
+          <button id="btnRoleSwitch" type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30"
+            title="Cambiar entre modo Invitado y Editor de vídeos">
+            <i data-lucide="lock" id="roleIcon" class="w-3.5 h-3.5"></i>
+            <span id="roleBadgeText">Invitado</span>
+          </button>
+
+          <!-- GitHub Connection Status Pill -->
+          <button id="btnOpenGithubModal" type="button"
+            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800"
+            title="Configurar conexión con GitHub y manifest.json">
+            <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <i data-lucide="github" class="w-4 h-4"></i>
+            <span id="ghStatusText" class="hidden md:inline">Modo Local (Sin GitHub)</span>
+          </button>
+
+          <!-- Manual Sync Button -->
+          <button id="btnSyncNow" type="button"
+            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all"
+            title="Sincronizar manifest.json desde GitHub">
+            <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Upload WhatsApp Chat CTA -->
+          <button id="btnOpenUploadModal" type="button"
+            class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] shadow-md shadow-indigo-600/20 transition-all">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Importar Chat</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button id="btnToggleTheme" type="button"
+            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all"
+            title="Cambiar tema claro/oscuro">
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar pt-1 -mb-px" aria-label="Secciones de Reels">
+        <button data-tab="reviews" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition-all">
+          <i data-lucide="film" class="w-4 h-4"></i>
+          <span>Reviews</span>
+          <span id="badgeReviews" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">0</span>
+        </button>
+
+        <button data-tab="commented" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition-all">
+          <i data-lucide="message-square-check" class="w-4 h-4"></i>
+          <span>Comentados</span>
+          <span id="badgeCommented" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition-all">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>Todos los Reels</span>
+          <span id="badgeAll" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- Banner Alert if GitHub is not configured yet -->
+    <div id="setupBanner" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 border border-indigo-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-indigo-500/20 text-indigo-500 shrink-0 mt-0.5">
+          <i data-lucide="key-round" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Conecta tu repositorio de GitHub para persistencia real</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            Introduce tu <strong>Personal Access Token (PAT)</strong> y repositorio para guardar automáticamente todos los Reels, comentarios y etiquetas en <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">manifest.json</code>.
+          </p>
+        </div>
+      </div>
+      <button onclick="openGithubModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 transition-all">
+        Configurar GitHub
+      </button>
+    </div>
+
+    <!-- FILTER, SORT & TAG MANAGEMENT TOOLBAR -->
+    <section class="mb-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="Buscar por comentario, remitente de WhatsApp o ID del Reel..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+        </div>
+
+        <!-- Sort & View Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+            <i data-lucide="arrow-up-down" class="w-4 h-4 text-slate-400"></i>
+            <label for="sortSelect" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Orden:</label>
+            <select id="sortSelect" class="text-xs sm:text-sm font-medium bg-transparent focus:outline-none text-slate-800 dark:text-slate-200 cursor-pointer">
+              <option value="uncommented_first">Sin comentar primero</option>
+              <option value="newest">Reciente a antiguo</option>
+              <option value="oldest">Antiguo a reciente</option>
+              <option value="commented_first">Comentados primero</option>
+            </select>
+          </div>
+
+          <!-- Manage Global Tags Button -->
+          <button id="btnOpenTagManager" type="button"
+            class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all">
+            <i data-lucide="tags" class="w-4 h-4 text-indigo-500"></i>
+            <span>Gestionar Etiquetas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tag Filter Bar -->
+      <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
+          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtrar etiquetas:
+        </span>
+        <div id="tagFilterContainer" class="flex items-center gap-1.5 flex-wrap">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS & ACTIVE VIEW HEADER -->
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 id="viewTitle" class="text-lg font-bold text-slate-900 dark:text-white">Revisión de Reels</h2>
+        <p id="viewSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.</p>
+      </div>
+      <div id="resultsCounter" class="text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        Mostrando 0 Reels
+      </div>
+    </div>
+
+    <!-- REELS FEED CONTAINER -->
+    <div id="reelsFeedContainer" class="space-y-6">
+      <!-- Reel cards rendered here -->
+    </div>
+
+    <!-- LOAD MORE PAGINATION BUTTON -->
+    <div id="loadMoreWrapper" class="hidden mt-8 text-center">
+      <button id="btnLoadMore" type="button"
+        class="px-6 py-3 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-800 dark:text-slate-200 shadow-sm transition-all">
+        Cargar más Reels
+      </button>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="hidden py-16 px-4 text-center rounded-3xl bg-white dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-800">
+      <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="video-off" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white">No hay Reels en esta vista</h3>
+      <p id="emptyStateDesc" class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
+        Importa un archivo <code class="font-mono">.txt</code> exportado de WhatsApp para extraer automáticamente todos los Reels de Instagram (excluyendo los de Sid Cranoyers).
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <button onclick="openUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+          Subir chat de WhatsApp (.txt)
+        </button>
+        <button id="btnResetFilters" onclick="resetFilters()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-all">
+          Limpiar filtros
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: GITHUB PERSISTENCE SETTINGS (PAT + REPOSITORY)               -->
+  <!-- ===================================================================== -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Persistencia en GitHub (<code class="text-indigo-500">manifest.json</code>)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Permite al editor leer y escribir cambios directamente en el repo</p>
+          </div>
+        </div>
+        <button onclick="closeModal('githubModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Helper explanation for Personal Access Token -->
+      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
+        <p class="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+          <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i> ¿Qué llave necesito?
+        </p>
+        <p>Necesitas un <strong>GitHub Personal Access Token (PAT)</strong>. Puedes generarlo en <em>GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)</em> marcando el permiso <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800">repo</code> (o Fine-grained con permiso <em>Contents: Read & Write</em>).</p>
+      </div>
+
+      <form id="githubForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Usuario / Organización GitHub</label>
+            <input id="ghOwner" type="text" required placeholder="ej. tu-usuario"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Nombre del Repositorio</label>
+            <input id="ghRepo" type="text" required placeholder="ej. mis-reels-app"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Rama (Branch)</label>
+            <input id="ghBranch" type="text" value="main" required placeholder="main"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1.5">Ruta del Archivo JSON</label>
+            <input id="ghPath" type="text" value="manifest.json" required placeholder="manifest.json"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Personal Access Token (PAT)</label>
+          <input id="ghToken" type="password" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx o github_pat_..."
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1">La llave se guarda únicamente en el navegador de este editor (<code class="font-mono">localStorage</code>).</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="disconnectGithub()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition-all">
+            Desconectar
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('githubModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+              Cancelar
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all">
+              Conectar y Sincronizar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: WHATSAPP .TXT PARSER & REEL EXTRACTOR                        -->
+  <!-- ===================================================================== -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-500">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Importar Chat de WhatsApp</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Extrae Reels de Instagram y filtra automáticamente a Sid Cranoyers</p>
+          </div>
+        </div>
+        <button onclick="closeModal('uploadModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Dropzone -->
+      <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-slate-950/50">
+        <input id="chatFileInput" type="file" accept=".txt,text/plain" class="hidden" />
+        <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-900 dark:text-white">Haz clic para seleccionar o arrastra tu archivo <code class="text-indigo-500">_chat.txt</code></p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Compatible con exportaciones de WhatsApp en iOS y Android (sin archivos multimedia)</p>
+      </div>
+
+      <!-- Exclusion Rule Info -->
+      <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
+        <i data-lucide="shield-ban" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
+        <div class="text-xs text-slate-700 dark:text-slate-300">
+          <span class="font-semibold text-amber-600 dark:text-amber-400">Filtro Automático Activo:</span> Todos los enlaces de Reels asociados o pertenecientes a la cuenta <strong>Sid Cranoyers</strong> (<code class="font-mono">@sidcranoyers</code>) serán ignorados automáticamente durante la extracción.
+        </div>
+      </div>
+
+      <!-- Parse Results Preview (Hidden until file selected) -->
+      <div id="parsePreviewBox" class="hidden space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
+            <div id="statTotalFound" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+            <div class="text-[11px] text-slate-500">Detectados</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-center">
+            <div id="statFilteredSid" class="text-lg font-bold text-amber-600 dark:text-amber-400">0</div>
+            <div class="text-[11px] text-amber-700 dark:text-amber-300">Sid Cranoyers</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-center">
+            <div id="statDuplicates" class="text-lg font-bold text-indigo-600 dark:text-indigo-400">0</div>
+            <div class="text-[11px] text-indigo-700 dark:text-indigo-300">Intactos (ya en BD)</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center">
+            <div id="statNewReels" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</div>
+            <div class="text-[11px] text-emerald-700 dark:text-emerald-300">Nuevos a añadir</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+          <span>Los Reels existentes en la base de datos no se duplicarán ni perderán sus comentarios, etiquetas o estado de revisión.</span>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('uploadModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+            Cancelar
+          </button>
+          <button id="btnConfirmImport" type="button" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-2">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Guardar en manifest.json</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: TAG MANAGER (CREATE & MANAGE GLOBAL TAGS)                    -->
+  <!-- ===================================================================== -->
+  <div id="tagManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+            <i data-lucide="tags" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Etiquetas del Proyecto</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Se guardan en <code class="font-mono">manifest.json</code> para todo el equipo</p>
+          </div>
+        </div>
+        <button onclick="closeModal('tagManagerModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Create New Tag Form -->
+      <form id="newTagForm" class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <label class="block text-xs font-semibold">Añadir nueva etiqueta</label>
+        <div class="flex gap-2">
+          <input id="newTagName" type="text" required placeholder="Ej. Prioridad alta, Tendencia..."
+            class="flex-1 px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <select id="newTagColor" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none">
+            <option value="emerald">Verde</option>
+            <option value="amber">Ámbar</option>
+            <option value="indigo">Índigo</option>
+            <option value="rose">Rosa</option>
+            <option value="sky">Azul</option>
+            <option value="purple">Púrpura</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+          + Crear y Guardar Etiqueta
+        </button>
+      </form>
+
+      <!-- Existing Tags List -->
+      <div class="space-y-2 max-h-60 overflow-y-auto" id="tagManagerList">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ROLE & EDITOR PASSWORD AUTHENTICATION                        -->
+  <!-- ===================================================================== -->
+  <div id="roleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Control de Acceso y Roles</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Selecciona tu perfil de trabajo en la base de datos</p>
+          </div>
+        </div>
+        <button onclick="closeModal('roleModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Role Comparison Summary -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div id="cardRoleGuest" class="p-3 rounded-2xl border transition-all bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800">
+          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-amber-500"></i> Invitado
+          </div>
+          <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+            Usa la llave de GitHub para consultar Reels e importar nuevos chats de WhatsApp sin alterar comentarios existentes.
+          </p>
+        </div>
+        <div id="cardRoleEditor" class="p-3 rounded-2xl border transition-all bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800">
+          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
+            <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-emerald-500"></i> Editor de vídeos
+          </div>
+          <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
+            Acceso completo con contraseña cifrada en BD para comentar, etiquetar y gestionar todas las revisiones.
+          </p>
+        </div>
+      </div>
+
+      <!-- Login Form (Shown when currently Guest) -->
+      <form id="editorLoginForm" class="space-y-3">
+        <div>
+          <label for="editorPasswordInput" class="block text-xs font-semibold mb-1.5">Contraseña de Editor de Vídeos</label>
+          <input id="editorPasswordInput" type="password" required placeholder="Introduce la contraseña de editor..."
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <p id="editorLoginError" class="hidden text-xs text-rose-500 font-medium mt-1.5">Contraseña incorrecta. Inténtalo de nuevo.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('roleModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+            Continuar como Invitado
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all flex items-center gap-1.5">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <span>Entrar como Editor</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Active Editor Panel (Shown when already logged in as Editor) -->
+      <div id="editorActivePanel" class="hidden space-y-4">
+        <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Sesión activa como Editor de Vídeos</span>
+          </div>
+          <button type="button" onclick="switchToGuestMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-slate-700 dark:text-slate-200 transition-all">
+            Cambiar a Invitado
+          </button>
+        </div>
+
+        <!-- Optional: Change Encrypted Password in manifest.json -->
+        <form id="changePasswordForm" class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <label class="block text-xs font-semibold">Actualizar contraseña cifrada en <code class="font-mono">manifest.json</code></label>
+          <div class="flex gap-2">
+            <input id="newEditorPasswordInput" type="password" required minlength="4" placeholder="Nueva contraseña..."
+              class="flex-1 px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+              Guardar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: CUSTOM CONFIRMATION DIALOG (NO NATIVE confirm())             -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 rounded-xl bg-rose-500/15 text-rose-500">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirmTitle" class="text-base font-bold">¿Confirmar acción?</h3>
+      </div>
+      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+          Cancelar
+        </button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-all">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (VANILLA JS + GITHUB API + WHATSAPP PARSER)         -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * DEFAULT MANIFEST DATA STRUCTURE
+     * Pre-loaded with the two required default tags: "Factible" & "Necesita ser desarrollado"
+     */
+    const DEFAULT_TAGS = [
+      { id: 'factible', label: 'Factible', color: 'emerald' },
+      { id: 'necesita-desarrollo', label: 'Necesita ser desarrollado', color: 'amber' }
+    ];
+
+    const STORAGE_KEYS = {
+      GH_CONFIG: 'reelcurator_gh_config_v1',
+      MANIFEST_CACHE: 'reelcurator_manifest_cache_v1',
+      THEME: 'reelcurator_theme_v1',
+      EDITOR_ROLE: 'reelcurator_role_session_v1'
+    };
+
+    const DEFAULT_EDITOR_PASSWORD_PLAIN = '0ZERO';
+
+    // Global Reactive Application State
+    const state = {
+      config: {
+        owner: '',
+        repo: '',
+        branch: 'main',
+        path: 'manifest.json',
+        token: ''
+      },
+      role: 'guest', // 'guest' (Invitado) | 'editor' (Editor de vídeos)
+      defaultPasswordHash: '',
+      githubSha: null,
+      isSyncing: false,
+      manifest: {
+        version: '1.0',
+        lastUpdated: new Date().toISOString(),
+        security: {
+          editorPasswordHash: ''
+        },
+        tags: [...DEFAULT_TAGS],
+        reels: []
+      },
+      activeTab: 'reviews', // 'reviews' | 'commented' | 'all'
+      filters: {
+        sortBy: 'uncommented_first',
+        selectedTags: [], // array of tag IDs
+        searchQuery: ''
+      },
+      paginationLimit: 10,
+      pendingImportReels: []
+    };
+
+    // Tailwind Color Mapping for Tag Badges
+    const TAG_COLOR_STYLES = {
+      emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+      amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+      indigo: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+      rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+      sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+      purple: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
+    };
+
+    // =========================================================================
+    // UTF-8 SAFE BASE64 HELPERS (CRITICAL FOR GITHUB API + EMOJIS/ACCENTS)
+    // =========================================================================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binString = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binString += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binString);
+    }
+
+    function base64ToUtf8(base64) {
+      const cleanBase64 = base64.replace(/\s/g, '');
+      const binString = atob(cleanBase64);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    // =========================================================================
+    // CRYPTOGRAPHIC SHA-256 HASHING FOR EDITOR PASSWORD (DEFAULT: 0ZERO)
+    // =========================================================================
+    async function sha256Hex(message) {
+      const msgBytes = new TextEncoder().encode(message);
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBytes);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Deterministic SHA-256 fallback if running on insecure file:// origin
+      const K = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ];
+      let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+      const bitLen = msgBytes.length * 8;
+      const withOne = new Uint8Array(msgBytes.length + 1);
+      withOne.set(msgBytes);
+      withOne[msgBytes.length] = 0x80;
+      const padLen = (64 - ((withOne.length + 8) % 64)) % 64;
+      const padded = new Uint8Array(withOne.length + padLen + 8);
+      padded.set(withOne);
+      const view = new DataView(padded.buffer);
+      view.setUint32(padded.length - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(padded.length - 4, bitLen >>> 0, false);
+      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+      const W = new Uint32Array(64);
+      for (let i = 0; i < padded.length; i += 64) {
+        for (let t = 0; t < 16; t++) W[t] = view.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(7, W[t - 15]) ^ rotr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
+          const s1 = rotr(17, W[t - 2]) ^ rotr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
+          W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H = H.map((v, idx) => (v + [a, b, c, d, e, f, g, h][idx]) >>> 0);
+      }
+      return H.map((v) => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    function isEditorMode() {
+      return state.role === 'editor';
+    }
+
+    function updateRoleUI() {
+      const btn = document.getElementById('btnRoleSwitch');
+      const icon = document.getElementById('roleIcon');
+      const text = document.getElementById('roleBadgeText');
+
+      if (isEditorMode()) {
+        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+        icon.setAttribute('data-lucide', 'shield-check');
+        text.textContent = 'Editor de vídeos';
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30';
+        icon.setAttribute('data-lucide', 'lock');
+        text.textContent = 'Invitado';
+      }
+      lucide.createIcons({ nodes: [btn] });
+    }
+
+    // =========================================================================
+    // TOAST & CUSTOM CONFIRMATION DIALOG HELPERS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function showConfirmDialog(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const btnOk = document.getElementById('btnConfirmOk');
+        const btnCancel = document.getElementById('btnConfirmCancel');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          btnOk.removeEventListener('click', onOk);
+          btnCancel.removeEventListener('click', onCancel);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        btnOk.addEventListener('click', onOk);
+        btnCancel.addEventListener('click', onCancel);
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // GITHUB REST API PERSISTENCE LAYER (READ & WRITE manifest.json)
+    // =========================================================================
+    function isGithubConfigured() {
+      return Boolean(state.config.owner && state.config.repo && state.config.token);
+    }
+
+    function updateGithubStatusUI() {
+      const dot = document.getElementById('ghStatusDot');
+      const text = document.getElementById('ghStatusText');
+      const banner = document.getElementById('setupBanner');
+
+      if (isGithubConfigured()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = `${state.config.owner}/${state.config.repo}`;
+        banner.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        text.textContent = 'Modo Local (Sin GitHub)';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    async function fetchManifestFromGitHub(silent = false) {
+      if (!isGithubConfigured()) {
+        loadFromLocalCache();
+        renderAll();
+        return;
+      }
+
+      setSyncingState(true);
+      const { owner, repo, branch, path, token } = state.config;
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`;
+
+      try {
+        const res = await fetch(apiUrl, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          }
+        });
+
+        if (res.status === 404) {
+          // manifest.json doesn't exist yet in repo -> initialize it now!
+          state.githubSha = null;
+          ensureDefaultTags();
+          await pushManifestToGitHub('Inicializar manifest.json desde ReelCurator Studio');
+          if (!silent) showToast('Archivo manifest.json creado en tu repositorio GitHub.', 'success');
+          return;
+        }
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `Error HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        state.githubSha = data.sha;
+        const decodedContent = base64ToUtf8(data.content);
+        const parsed = JSON.parse(decodedContent);
+
+        state.manifest = {
+          version: parsed.version || '1.0',
+          lastUpdated: parsed.lastUpdated || new Date().toISOString(),
+          security: {
+            editorPasswordHash:
+              parsed.security && parsed.security.editorPasswordHash
+                ? parsed.security.editorPasswordHash
+                : state.defaultPasswordHash
+          },
+          tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : [...DEFAULT_TAGS],
+          reels: Array.isArray(parsed.reels) ? parsed.reels : []
+        };
+        ensureDefaultTags();
+        saveToLocalCache();
+        renderAll();
+        if (!silent) showToast('Sincronizado con GitHub manifest.json', 'success');
+      } catch (err) {
+        console.error('Error sincronizando con GitHub:', err);
+        showToast(`Error GitHub: ${err.message}`, 'error');
+        loadFromLocalCache();
+        renderAll();
+      } finally {
+        setSyncingState(false);
+      }
+    }
+
+    async function pushManifestToGitHub(commitMessage = 'Actualizar manifest.json') {
+      state.manifest.lastUpdated = new Date().toISOString();
+      saveToLocalCache();
+
+      if (!isGithubConfigured()) {
+        showToast('Guardado en caché local (conecta GitHub para persistir en la nube).', 'warning');
+        return true;
+      }
+
+      setSyncingState(true);
+      const { owner, repo, branch, path, token } = state.config;
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+
+      const jsonString = JSON.stringify(state.manifest, null, 2);
+      const base64Content = utf8ToBase64(jsonString);
+
+      const payload = {
+        message: commitMessage,
+        content: base64Content,
+        branch: branch
+      };
+      if (state.githubSha) {
+        payload.sha = state.githubSha;
+      }
+
+      try {
+        let res = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        // Handle SHA conflict (409) by fetching latest SHA and retrying once
+        if (res.status === 409) {
+          const latestRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (latestRes.ok) {
+            const latestData = await latestRes.json();
+            payload.sha = latestData.sha;
+            res = await fetch(apiUrl, {
+              method: 'PUT',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json',
+                'X-GitHub-Api-Version': '2022-11-28'
+              },
+              body: JSON.stringify(payload)
+            });
+          }
+        }
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `Error HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        if (data.content && data.content.sha) {
+          state.githubSha = data.content.sha;
+        }
+        return true;
+      } catch (err) {
+        console.error('Error guardando en GitHub:', err);
+        showToast(`Error al guardar en GitHub: ${err.message}`, 'error');
+        return false;
+      } finally {
+        setSyncingState(false);
+      }
+    }
+
+    function setSyncingState(isSyncing) {
+      state.isSyncing = isSyncing;
+      const icon = document.getElementById('syncIcon');
+      if (icon) {
+        if (isSyncing) {
+          icon.classList.add('animate-spin', 'text-indigo-500');
+        } else {
+          icon.classList.remove('animate-spin', 'text-indigo-500');
+        }
+      }
+    }
+
+    function saveToLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.MANIFEST_CACHE, JSON.stringify(state.manifest));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function loadFromLocalCache() {
+      try {
+        const cached = localStorage.getItem(STORAGE_KEYS.MANIFEST_CACHE);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          state.manifest = {
+            version: parsed.version || '1.0',
+            lastUpdated: parsed.lastUpdated || new Date().toISOString(),
+            security: {
+              editorPasswordHash:
+                parsed.security && parsed.security.editorPasswordHash
+                  ? parsed.security.editorPasswordHash
+                  : state.defaultPasswordHash
+            },
+            tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : [...DEFAULT_TAGS],
+            reels: Array.isArray(parsed.reels) ? parsed.reels : []
+          };
+        }
+        ensureDefaultTags();
+      } catch (e) {
+        console.warn('Error leyendo caché local:', e);
+      }
+    }
+
+    function ensureDefaultTags() {
+      if (!state.manifest.security || !state.manifest.security.editorPasswordHash) {
+        state.manifest.security = { editorPasswordHash: state.defaultPasswordHash };
+      }
+      DEFAULT_TAGS.forEach((defTag) => {
+        if (!state.manifest.tags.some((t) => t.id === defTag.id)) {
+          state.manifest.tags.unshift({ ...defTag });
+        }
+      });
+    }
+
+    // =========================================================================
+    // WHATSAPP CHAT (.TXT) PARSER & INSTAGRAM REEL EXTRACTOR
+    // =========================================================================
+    function parseWhatsAppChat(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      // Regex supporting both iOS "[DD/MM/YY, HH:MM:SS] Sender: Msg" and Android "DD/MM/YYYY, HH:MM - Sender: Msg"
+      const msgHeaderRegex = /^\[?(\d{1,2}[\/\.-]\d{1,2}[\/\.-]\d{2,4})[,\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APMapm\.]{2,4})?)\]?\s*(?:-|\])?\s*([^:]+):\s*(.*)$/;
+
+      const messages = [];
+      let currentMsg = null;
+
+      for (const line of lines) {
+        const match = line.match(msgHeaderRegex);
+        if (match) {
+          if (currentMsg) messages.push(currentMsg);
+          currentMsg = {
+            dateStr: match[1],
+            timeStr: match[2],
+            sender: match[3].trim(),
+            text: match[4] || ''
+          };
+        } else if (currentMsg) {
+          // Multiline continuation (often contains Instagram link preview / author name)
+          currentMsg.text += '\n' + line;
+        }
+      }
+      if (currentMsg) messages.push(currentMsg);
+
+      // Regex to match Instagram Reel URLs and capture the unique Shortcode
+      const reelUrlRegex = /https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/(?:[^\/\s]+\/)?(?:reel|reels)\/([A-Za-z0-9_-]+)(?:[^\s]*)?/gi;
+      
+      // Regex to detect Sid Cranoyers (account URL, mention, or link preview)
+      const sidCranoyersRegex = /sid[\s._-]*cranoyers/i;
+
+      // Build normalized lookup set of existing Reels so they are NEVER duplicated or overwritten
+      const existingShortcodes = new Set(
+        state.manifest.reels.map((r) => String(r.shortcode || '').trim().toLowerCase())
+      );
+      const seenInThisBatch = new Set();
+
+      let totalDetected = 0;
+      let filteredSidCount = 0;
+      let duplicateCount = 0;
+      const newReels = [];
+
+      for (const msg of messages) {
+        const matches = [...msg.text.matchAll(reelUrlRegex)];
+        if (matches.length === 0) continue;
+
+        for (const m of matches) {
+          totalDetected++;
+          const fullUrl = m[0];
+          const shortcode = m[1].trim();
+          const normalizedCode = shortcode.toLowerCase();
+
+          // Check if the URL or surrounding message block belongs to Sid Cranoyers
+          if (sidCranoyersRegex.test(fullUrl) || sidCranoyersRegex.test(msg.text)) {
+            filteredSidCount++;
+            continue;
+          }
+
+          // Skip existing Reels in manifest.json (preserving their comments, tags & review status)
+          if (existingShortcodes.has(normalizedCode) || seenInThisBatch.has(normalizedCode)) {
+            duplicateCount++;
+            continue;
+          }
+
+          seenInThisBatch.add(normalizedCode);
+
+          const parsedIsoDate = parseWhatsAppTimestamp(msg.dateStr, msg.timeStr);
+          // Clean context text (remove the raw URL to keep snippet tidy)
+          const cleanContext = msg.text
+            .replace(reelUrlRegex, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 140);
+
+          newReels.push({
+            id: `reel_${shortcode}`,
+            shortcode: shortcode,
+            url: `https://www.instagram.com/reel/${shortcode}/`,
+            sharedBy: msg.sender,
+            sharedAt: parsedIsoDate,
+            rawTimestamp: `${msg.dateStr}, ${msg.timeStr}`,
+            contextSnippet: cleanContext,
+            comment: '',
+            commentedAt: null,
+            tags: []
+          });
+        }
+      }
+
+      return {
+        totalDetected,
+        filteredSidCount,
+        duplicateCount,
+        newReels
+      };
+    }
+
+    function parseWhatsAppTimestamp(dateStr, timeStr) {
+      try {
+        const parts = dateStr.split(/[\/\.-]/).map((p) => parseInt(p, 10));
+        let day = parts[0];
+        let month = parts[1];
+        let year = parts[2];
+
+        // Handle US format MM/DD/YYYY if first part <= 12 and second > 12
+        if (day <= 12 && month > 12) {
+          [day, month] = [month, day];
+        }
+        if (year < 100) year += 2000;
+
+        // Parse time
+        const isPM = /pm|p\.?\s?m\.?/i.test(timeStr);
+        const isAM = /am|a\.?\s?m\.?/i.test(timeStr);
+        const timeNums = timeStr.replace(/[^\d:]/g, '').split(':').map((n) => parseInt(n, 10));
+        let hours = timeNums[0] || 0;
+        const minutes = timeNums[1] || 0;
+        const seconds = timeNums[2] || 0;
+
+        if (isPM && hours < 12) hours += 12;
+        if (isAM && hours === 12) hours = 0;
+
+        const d = new Date(year, month - 1, day, hours, minutes, seconds);
+        if (!isNaN(d.getTime())) return d.toISOString();
+      } catch (e) {
+        // Fallback below
+      }
+      return new Date().toISOString();
+    }
+
+    // =========================================================================
+    // FILTERING, SORTING & TAB SELECTION LOGIC
+    // =========================================================================
+    function getFilteredAndSortedReels() {
+      let list = [...state.manifest.reels];
+
+      // 1. Filter by Active Tab
+      if (state.activeTab === 'commented') {
+        list = list.filter((r) => r.comment && r.comment.trim().length > 0);
+      }
+
+      // 2. Filter by Selected Tags (must match all selected tags)
+      if (state.filters.selectedTags.length > 0) {
+        list = list.filter((r) => {
+          const reelTags = Array.isArray(r.tags) ? r.tags : [];
+          return state.filters.selectedTags.every((tagId) => reelTags.includes(tagId));
+        });
+      }
+
+      // 3. Filter by Search Query (comment, sharedBy, shortcode, contextSnippet)
+      const q = state.filters.searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter((r) => {
+          return (
+            (r.comment && r.comment.toLowerCase().includes(q)) ||
+            (r.sharedBy && r.sharedBy.toLowerCase().includes(q)) ||
+            (r.shortcode && r.shortcode.toLowerCase().includes(q)) ||
+            (r.contextSnippet && r.contextSnippet.toLowerCase().includes(q))
+          );
+        });
+      }
+
+      // 4. Sort
+      const sortBy = state.filters.sortBy;
+      list.sort((a, b) => {
+        const aHasComment = Boolean(a.comment && a.comment.trim().length > 0);
+        const bHasComment = Boolean(b.comment && b.comment.trim().length > 0);
+        const dateA = new Date(a.sharedAt || 0).getTime();
+        const dateB = new Date(b.sharedAt || 0).getTime();
+
+        if (sortBy === 'uncommented_first') {
+          if (aHasComment !== bHasComment) return aHasComment ? 1 : -1;
+          return dateB - dateA; // Secondary sort: newest first
+        }
+        if (sortBy === 'commented_first') {
+          if (aHasComment !== bHasComment) return aHasComment ? -1 : 1;
+          return dateB - dateA;
+        }
+        if (sortBy === 'newest') {
+          return dateB - dateA;
+        }
+        if (sortBy === 'oldest') {
+          return dateA - dateB;
+        }
+        return 0;
+      });
+
+      return list;
+    }
+
+    // =========================================================================
+    // INTERSECTION OBSERVER FOR LAZY-LOADING INSTAGRAM REEL EMBEDS
+    // =========================================================================
+    let embedObserver = null;
+
+    function setupEmbedObserver() {
+      if (embedObserver) embedObserver.disconnect();
+
+      embedObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const container = entry.target;
+              const shortcode = container.dataset.shortcode;
+              if (shortcode && !container.dataset.loaded) {
+                container.dataset.loaded = 'true';
+                container.innerHTML = `
+                  <iframe
+                    src="https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/embed/"
+                    allowtransparency="true"
+                    allowfullscreen="true"
+                    frameborder="0"
+                    scrolling="no"
+                    loading="lazy"
+                    title="Instagram Reel ${escapeHtml(shortcode)}">
+                  </iframe>
+                `;
+              }
+            }
+          });
+        },
+        { rootMargin: '300px 0px' }
+      );
+
+      document.querySelectorAll('.reel-embed-lazy').forEach((el) => {
+        embedObserver.observe(el);
+      });
+    }
+
+    // =========================================================================
+    // UI RENDERING ENGINE
+    // =========================================================================
+    function renderAll() {
+      updateTabBadges();
+      renderTagFilterBar();
+      renderReelsFeed();
+      lucide.createIcons();
+    }
+
+    function updateTabBadges() {
+      const total = state.manifest.reels.length;
+      const commented = state.manifest.reels.filter((r) => r.comment && r.comment.trim().length > 0).length;
+      const pending = total - commented;
+
+      document.getElementById('badgeReviews').textContent = `${pending} pend.`;
+      document.getElementById('badgeCommented').textContent = commented;
+      document.getElementById('badgeAll').textContent = total;
+    }
+
+    function renderTagFilterBar() {
+      const container = document.getElementById('tagFilterContainer');
+      const allSelected = state.filters.selectedTags.length === 0;
+
+      let html = `
+        <button onclick="clearTagFilters()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+            allSelected
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-500'
+          }">
+          Todas
+        </button>
+      `;
+
+      state.manifest.tags.forEach((tag) => {
+        const isSelected = state.filters.selectedTags.includes(tag.id);
+        const colorStyle = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.indigo;
+        html += `
+          <button onclick="toggleFilterTag('${escapeHtml(tag.id)}')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+              isSelected
+                ? 'ring-2 ring-indigo-500 ' + colorStyle
+                : 'opacity-80 hover:opacity-100 ' + colorStyle
+            }">
+            <span>${escapeHtml(tag.label)}</span>
+            ${isSelected ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderReelsFeed() {
+      const feedContainer = document.getElementById('reelsFeedContainer');
+      const emptyState = document.getElementById('emptyState');
+      const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+      const resultsCounter = document.getElementById('resultsCounter');
+
+      // Update section titles based on active tab
+      const tabMeta = {
+        reviews: {
+          title: 'Reviews de Reels',
+          subtitle: 'Visualiza cada Reel directamente aquí, etiqueta su viabilidad y guarda tu comentario.'
+        },
+        commented: {
+          title: 'Reels Ya Comentados',
+          subtitle: 'Historial de Reels que ya cuentan con una revisión o comentario del editor.'
+        },
+        all: {
+          title: 'Base de Datos Completa de Reels',
+          subtitle: 'Todos los Reels almacenados actualmente en manifest.json.'
+        }
+      };
+      document.getElementById('viewTitle').textContent = tabMeta[state.activeTab].title;
+      document.getElementById('viewSubtitle').textContent = tabMeta[state.activeTab].subtitle;
+
+      const filteredList = getFilteredAndSortedReels();
+      resultsCounter.textContent = `${filteredList.length} ${filteredList.length === 1 ? 'Reel' : 'Reels'}`;
+
+      if (filteredList.length === 0) {
+        feedContainer.innerHTML = '';
+        loadMoreWrapper.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+
+        const hasActiveFilters =
+          state.filters.selectedTags.length > 0 || state.filters.searchQuery.trim().length > 0;
+        const btnReset = document.getElementById('btnResetFilters');
+        if (hasActiveFilters) {
+          btnReset.classList.remove('hidden');
+          document.getElementById('emptyStateDesc').textContent =
+            'Ningún Reel coincide con los filtros o búsqueda actuales.';
+        } else {
+          btnReset.classList.add('hidden');
+          document.getElementById('emptyStateDesc').textContent =
+            state.activeTab === 'commented'
+              ? 'Aún no has comentado ningún Reel. Ve a la pestaña Reviews para empezar.'
+              : 'Importa un archivo .txt exportado de WhatsApp para extraer automáticamente todos los Reels (excluyendo los de Sid Cranoyers).';
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      const visibleSlice = filteredList.slice(0, state.paginationLimit);
+      if (filteredList.length > state.paginationLimit) {
+        loadMoreWrapper.classList.remove('hidden');
+        document.getElementById('btnLoadMore').textContent = `Cargar más Reels (${filteredList.length - state.paginationLimit} restantes)`;
+      } else {
+        loadMoreWrapper.classList.add('hidden');
+      }
+
+      feedContainer.innerHTML = visibleSlice.map((reel) => buildReelCardHtml(reel)).join('');
+      setupEmbedObserver();
+    }
+
+    function buildReelCardHtml(reel) {
+      const canEdit = isEditorMode();
+      const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
+      const formattedDate = formatDateEs(reel.sharedAt, reel.rawTimestamp);
+      const reelTags = Array.isArray(reel.tags) ? reel.tags : [];
+
+      // Render active tag badges on this Reel
+      const activeTagsHtml = reelTags
+        .map((tagId) => {
+          const tagObj = state.manifest.tags.find((t) => t.id === tagId);
+          if (!tagObj) return '';
+          const style = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.indigo;
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${style}">
+              ${escapeHtml(tagObj.label)}
+              ${
+                canEdit
+                  ? `<button type="button" onclick="removeTagFromReel('${escapeHtml(reel.id)}', '${escapeHtml(tagObj.id)}')"
+                      class="hover:opacity-70 p-0.5 rounded-full" title="Quitar etiqueta">
+                      <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>`
+                  : ''
+              }
+            </span>
+          `;
+        })
+        .join('');
+
+      // Dropdown options for adding tags to this Reel
+      const availableTagOptions = state.manifest.tags
+        .map((t) => {
+          const isAssigned = reelTags.includes(t.id);
+          return `<option value="${escapeHtml(t.id)}" ${isAssigned ? 'disabled' : ''}>${isAssigned ? '✓ ' : '+ '}${escapeHtml(t.label)}</option>`;
+        })
+        .join('');
+
+      return `
+        <article id="card-${escapeHtml(reel.id)}" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="flex flex-col lg:flex-row">
+            
+            <!-- LEFT COLUMN: EMBEDDED PLAYABLE INSTAGRAM REEL -->
+            <div class="w-full lg:w-[360px] shrink-0 bg-slate-100 dark:bg-slate-950 p-4 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+              <div class="reel-embed-lazy reel-iframe-wrapper w-full max-w-[330px] h-[540px] rounded-2xl bg-slate-200 dark:bg-slate-900 flex flex-col items-center justify-center text-slate-400 overflow-hidden shadow-inner"
+                data-shortcode="${escapeHtml(reel.shortcode)}">
+                <i data-lucide="loader-2" class="w-7 h-7 animate-spin text-indigo-500 mb-2"></i>
+                <span class="text-xs font-medium">Cargando Reel...</span>
+              </div>
+              <div class="w-full max-w-[330px] mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                <span class="font-mono truncate">ID: ${escapeHtml(reel.shortcode)}</span>
+                <a href="${escapeHtml(reel.url)}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-indigo-500 hover:text-indigo-400 font-semibold">
+                  <span>Abrir en Instagram</span>
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: EDITOR WORKSPACE (METADATA, TAGS & COMMENT) -->
+            <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-5">
+              
+              <div class="space-y-4">
+                <!-- Metadata Header -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
+                      ${escapeHtml((reel.sharedBy || '?').charAt(0).toUpperCase())}
+                    </div>
+                    <div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                        Compartido por ${escapeHtml(reel.sharedBy || 'Desconocido')}
+                      </div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                        <i data-lucide="calendar" class="w-3 h-3"></i>
+                        <span>${escapeHtml(formattedDate)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Review Status Badge -->
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold ${
+                    hasComment
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                  }">
+                    ${hasComment ? '✓ Comentado' : '• Pendiente de revisión'}
+                  </span>
+                </div>
+
+                <!-- Optional WhatsApp message context -->
+                ${
+                  reel.contextSnippet
+                    ? `<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400 italic">
+                        "${escapeHtml(reel.contextSnippet)}"
+                      </div>`
+                    : ''
+                }
+
+                <!-- Tags Selector & Active Chips -->
+                <div class="space-y-2">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Etiquetas de clasificación
+                  </label>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${activeTagsHtml || (!canEdit ? '<span class="text-xs text-slate-400 italic">Sin etiquetas asignadas</span>' : '')}
+                    
+                    ${
+                      canEdit
+                        ? `<select onchange="handleReelTagSelect(this, '${escapeHtml(reel.id)}')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            <option value="">+ Añadir etiqueta...</option>
+                            ${availableTagOptions}
+                            <option value="__NEW_TAG__">✨ Crear nueva etiqueta...</option>
+                          </select>`
+                        : ''
+                    }
+                  </div>
+                </div>
+
+                <!-- Editor Comment Box -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label for="comment-${escapeHtml(reel.id)}" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Comentario del Editor
+                    </label>
+                    ${
+                      reel.commentedAt
+                        ? `<span class="text-[11px] text-slate-400">Editado: ${escapeHtml(formatDateEs(reel.commentedAt))}</span>`
+                        : ''
+                    }
+                  </div>
+                  <textarea id="comment-${escapeHtml(reel.id)}" rows="4"
+                    ${canEdit ? `oninput="markReelDirty('${escapeHtml(reel.id)}')"` : 'readonly'}
+                    placeholder="${
+                      canEdit
+                        ? 'Escribe aquí tu análisis, guion adaptado o notas para el equipo...'
+                        : 'Modo Invitado (solo lectura). Desbloquea como Editor de vídeos para comentar.'
+                    }"
+                    class="w-full p-3.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 transition-all resize-y ${
+                      canEdit
+                        ? 'focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+                        : 'opacity-80 cursor-not-allowed select-text'
+                    }">${escapeHtml(reel.comment || '')}</textarea>
+                </div>
+              </div>
+
+              <!-- Card Footer Actions -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                ${
+                  canEdit
+                    ? `<button type="button" onclick="deleteReel('${escapeHtml(reel.id)}')"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                        title="Eliminar Reel de la base de datos">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Eliminar</span>
+                      </button>
+
+                      <button id="save-btn-${escapeHtml(reel.id)}" type="button" onclick="saveReelReview('${escapeHtml(reel.id)}')"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Guardar en manifest.json</span>
+                      </button>`
+                    : `<span class="text-xs text-slate-400 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Solo lectura (Invitado)
+                      </span>
+                      <button type="button" onclick="openRoleModal()"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all">
+                        <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+                        <span>Desbloquear como Editor</span>
+                      </button>`
+                }
+              </div>
+
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function formatDateEs(isoStr, fallback = '') {
+      if (!isoStr) return fallback;
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return fallback;
+      return d.toLocaleDateString('es-ES', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // =========================================================================
+    // REEL ACTIONS (COMMENT, TAGS, DELETE)
+    // =========================================================================
+    function markReelDirty(reelId) {
+      const btn = document.getElementById(`save-btn-${reelId}`);
+      if (btn) {
+        btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'ring-2', 'ring-emerald-400/40');
+        btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Guardar cambios pendientes*</span>`;
+        lucide.createIcons({ nodes: [btn] });
+      }
+    }
+
+    async function saveReelReview(reelId) {
+      if (!isEditorMode()) {
+        openRoleModal();
+        showToast('Debes entrar como Editor de vídeos para guardar comentarios.', 'warning');
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.id === reelId);
+      if (!reel) return;
+
+      const textarea = document.getElementById(`comment-${reelId}`);
+      const newComment = textarea ? textarea.value.trim() : '';
+
+      reel.comment = newComment;
+      reel.commentedAt = newComment.length > 0 ? new Date().toISOString() : null;
+
+      renderAll();
+      const ok = await pushManifestToGitHub(`Actualizar comentario en Reel ${reel.shortcode}`);
+      if (ok) {
+        showToast('Comentario guardado en manifest.json', 'success');
+      }
+    }
+
+    async function handleReelTagSelect(selectEl, reelId) {
+      const val = selectEl.value;
+      selectEl.value = '';
+      if (!val) return;
+
+      if (!isEditorMode()) {
+        openRoleModal();
+        return;
+      }
+
+      if (val === '__NEW_TAG__') {
+        openTagManagerModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.id === reelId);
+      if (!reel) return;
+      if (!Array.isArray(reel.tags)) reel.tags = [];
+
+      if (!reel.tags.includes(val)) {
+        reel.tags.push(val);
+        renderAll();
+        const ok = await pushManifestToGitHub(`Etiquetar Reel ${reel.shortcode}`);
+        if (ok) showToast('Etiqueta añadida y guardada', 'success');
+      }
+    }
+
+    async function removeTagFromReel(reelId, tagId) {
+      if (!isEditorMode()) {
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.id === reelId);
+      if (!reel || !Array.isArray(reel.tags)) return;
+
+      reel.tags = reel.tags.filter((id) => id !== tagId);
+      renderAll();
+      const ok = await pushManifestToGitHub(`Quitar etiqueta del Reel ${reel.shortcode}`);
+      if (ok) showToast('Etiqueta eliminada', 'info');
+    }
+
+    async function deleteReel(reelId) {
+      if (!isEditorMode()) {
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.id === reelId);
+      if (!reel) return;
+
+      const confirmed = await showConfirmDialog(
+        'Eliminar Reel',
+        `¿Seguro que deseas eliminar el Reel (${reel.shortcode}) de la base de datos? Esta acción actualizará manifest.json.`
+      );
+      if (!confirmed) return;
+
+      state.manifest.reels = state.manifest.reels.filter((r) => r.id !== reelId);
+      renderAll();
+      const ok = await pushManifestToGitHub(`Eliminar Reel ${reel.shortcode}`);
+      if (ok) showToast('Reel eliminado de manifest.json', 'info');
+    }
+
+    function toggleFilterTag(tagId) {
+      const idx = state.filters.selectedTags.indexOf(tagId);
+      if (idx >= 0) {
+        state.filters.selectedTags.splice(idx, 1);
+      } else {
+        state.filters.selectedTags.push(tagId);
+      }
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function clearTagFilters() {
+      state.filters.selectedTags = [];
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.filters.selectedTags = [];
+      state.filters.searchQuery = '';
+      const searchInput = document.getElementById('searchInput');
+      if (searchInput) searchInput.value = '';
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function openTagManagerModal() {
+      if (!isEditorMode()) {
+        openRoleModal();
+        showToast('Debes entrar como Editor de vídeos para gestionar etiquetas.', 'warning');
+        return;
+      }
+
+      renderTagManagerList();
+      const modal = document.getElementById('tagManagerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderTagManagerList() {
+      const list = document.getElementById('tagManagerList');
+      list.innerHTML = state.manifest.tags
+        .map((tag) => {
+          const style = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.indigo;
+          const isProtected = tag.id === 'factible' || tag.id === 'necesita-desarrollo';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <span class="px-3 py-1 rounded-xl text-xs font-semibold border ${style}">${escapeHtml(tag.label)}</span>
+              ${
+                isProtected
+                  ? '<span class="text-[11px] text-slate-400">Por defecto</span>'
+                  : `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg" title="Borrar etiqueta">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>`
+              }
+            </div>
+          `;
+        })
+        .join('');
+      lucide.createIcons({ nodes: [list] });
+    }
+
+    async function deleteGlobalTag(tagId) {
+      state.manifest.tags = state.manifest.tags.filter((t) => t.id !== tagId);
+      state.manifest.reels.forEach((r) => {
+        if (Array.isArray(r.tags)) {
+          r.tags = r.tags.filter((id) => id !== tagId);
+        }
+      });
+      state.filters.selectedTags = state.filters.selectedTags.filter((id) => id !== tagId);
+      renderTagManagerList();
+      renderAll();
+      await pushManifestToGitHub(`Eliminar etiqueta global ${tagId}`);
+    }
+
+    // =========================================================================
+    // MODALS & EVENT LISTENERS SETUP
+    // =========================================================================
+    function openGithubModal() {
+      document.getElementById('ghOwner').value = state.config.owner || '';
+      document.getElementById('ghRepo').value = state.config.repo || '';
+      document.getElementById('ghBranch').value = state.config.branch || 'main';
+      document.getElementById('ghPath').value = state.config.path || 'manifest.json';
+      document.getElementById('ghToken').value = state.config.token || '';
+
+      const modal = document.getElementById('githubModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openRoleModal() {
+      const loginForm = document.getElementById('editorLoginForm');
+      const activePanel = document.getElementById('editorActivePanel');
+      const errorMsg = document.getElementById('editorLoginError');
+      const cardGuest = document.getElementById('cardRoleGuest');
+      const cardEditor = document.getElementById('cardRoleEditor');
+
+      errorMsg.classList.add('hidden');
+      document.getElementById('editorPasswordInput').value = '';
+
+      if (isEditorMode()) {
+        loginForm.classList.add('hidden');
+        activePanel.classList.remove('hidden');
+        cardEditor.classList.add('ring-2', 'ring-emerald-500');
+        cardGuest.classList.remove('ring-2', 'ring-amber-500');
+      } else {
+        loginForm.classList.remove('hidden');
+        activePanel.classList.add('hidden');
+        cardGuest.classList.add('ring-2', 'ring-amber-500');
+        cardEditor.classList.remove('ring-2', 'ring-emerald-500');
+      }
+
+      const modal = document.getElementById('roleModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons({ nodes: [modal] });
+    }
+
+    function switchToGuestMode() {
+      state.role = 'guest';
+      sessionStorage.removeItem(STORAGE_KEYS.EDITOR_ROLE);
+      updateRoleUI();
+      closeModal('roleModal');
+      renderAll();
+      showToast('Has cambiado a modo Invitado (solo lectura en comentarios).', 'info');
+    }
+
+    function openUploadModal() {
+      document.getElementById('parsePreviewBox').classList.add('hidden');
+      document.getElementById('chatFileInput').value = '';
+      state.pendingImportReels = [];
+
+      const modal = document.getElementById('uploadModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function disconnectGithub() {
+      state.config = { owner: '', repo: '', branch: 'main', path: 'manifest.json', token: '' };
+      state.githubSha = null;
+      localStorage.removeItem(STORAGE_KEYS.GH_CONFIG);
+      updateGithubStatusUI();
+      closeModal('githubModal');
+      showToast('Repositorio GitHub desconectado. Usando almacenamiento local.', 'info');
+    }
+
+    async function handleChatFileSelected(file) {
+      if (!file) return;
+
+      // Sync latest manifest.json from GitHub first so existing Reels & reviews are strictly preserved
+      if (isGithubConfigured()) {
+        await fetchManifestFromGitHub(true);
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        const result = parseWhatsAppChat(text);
+        state.pendingImportReels = result.newReels;
+
+        document.getElementById('statTotalFound').textContent = result.totalDetected;
+        document.getElementById('statFilteredSid').textContent = result.filteredSidCount;
+        document.getElementById('statDuplicates').textContent = result.duplicateCount;
+        document.getElementById('statNewReels').textContent = result.newReels.length;
+
+        const btnConfirm = document.getElementById('btnConfirmImport');
+        if (result.newReels.length === 0) {
+          btnConfirm.disabled = true;
+          btnConfirm.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          btnConfirm.disabled = false;
+          btnConfirm.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        document.getElementById('parsePreviewBox').classList.remove('hidden');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // =========================================================================
+    // INITIALIZATION ON DOM READY
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 0. Compute default encrypted password hash ("0ZERO") and restore session role
+      state.defaultPasswordHash = await sha256Hex(DEFAULT_EDITOR_PASSWORD_PLAIN);
+      if (sessionStorage.getItem(STORAGE_KEYS.EDITOR_ROLE) === 'editor') {
+        state.role = 'editor';
+      }
+      updateRoleUI();
+
+      // 1. Load Theme Preference
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+
+      // 2. Load GitHub Config from localStorage
+      try {
+        const savedConfig = localStorage.getItem(STORAGE_KEYS.GH_CONFIG);
+        if (savedConfig) {
+          state.config = { ...state.config, ...JSON.parse(savedConfig) };
+        }
+      } catch (e) {
+        console.warn('Error cargando config GitHub:', e);
+      }
+
+      updateGithubStatusUI();
+      loadFromLocalCache();
+      renderAll();
+
+      // 3. Auto-sync with GitHub if configured
+      if (isGithubConfigured()) {
+        await fetchManifestFromGitHub(true);
+      }
+
+      // 4. Bind Header Buttons
+      document.getElementById('btnRoleSwitch').addEventListener('click', openRoleModal);
+      document.getElementById('btnOpenGithubModal').addEventListener('click', openGithubModal);
+      document.getElementById('btnOpenUploadModal').addEventListener('click', openUploadModal);
+      document.getElementById('btnOpenTagManager').addEventListener('click', openTagManagerModal);
+
+      document.getElementById('btnSyncNow').addEventListener('click', () => {
+        if (!isGithubConfigured()) {
+          openGithubModal();
+        } else {
+          fetchManifestFromGitHub(false);
+        }
+      });
+
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        const html = document.documentElement;
+        html.classList.toggle('dark');
+        localStorage.setItem(STORAGE_KEYS.THEME, html.classList.contains('dark') ? 'dark' : 'light');
+      });
+
+      // 5. Bind Navigation Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          state.paginationLimit = 10;
+
+          // Update visual active tab indicator
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
+            b.classList.add('border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
+          });
+          btn.classList.remove('border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
+          btn.classList.add('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
+
+          // Adjust default sort intuitively when switching tabs
+          const sortSelect = document.getElementById('sortSelect');
+          if (state.activeTab === 'reviews') {
+            state.filters.sortBy = 'uncommented_first';
+            sortSelect.value = 'uncommented_first';
+          } else if (state.activeTab === 'commented') {
+            state.filters.sortBy = 'newest';
+            sortSelect.value = 'newest';
+          }
+
+          renderAll();
+        });
+      });
+
+      // 6. Bind Filter & Sort Controls
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.filters.searchQuery = e.target.value;
+        state.paginationLimit = 10;
+        renderReelsFeed();
+        lucide.createIcons();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.filters.sortBy = e.target.value;
+        state.paginationLimit = 10;
+        renderReelsFeed();
+        lucide.createIcons();
+      });
+
+      document.getElementById('btnLoadMore').addEventListener('click', () => {
+        state.paginationLimit += 10;
+        renderReelsFeed();
+        lucide.createIcons();
+      });
+
+      // 7. Bind GitHub Settings Form
+      document.getElementById('githubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        state.config = {
+          owner: document.getElementById('ghOwner').value.trim(),
+          repo: document.getElementById('ghRepo').value.trim(),
+          branch: document.getElementById('ghBranch').value.trim() || 'main',
+          path: document.getElementById('ghPath').value.trim() || 'manifest.json',
+          token: document.getElementById('ghToken').value.trim()
+        };
+
+        localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(state.config));
+        updateGithubStatusUI();
+        closeModal('githubModal');
+        await fetchManifestFromGitHub(false);
+      });
+
+      // 8. Bind WhatsApp File Upload & Drag/Drop
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('chatFileInput');
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => handleChatFileSelected(e.target.files[0]));
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-500/5');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+        if (e.dataTransfer.files.length > 0) {
+          handleChatFileSelected(e.dataTransfer.files[0]);
+        }
+      });
+
+      document.getElementById('btnConfirmImport').addEventListener('click', async () => {
+        if (state.pendingImportReels.length === 0) return;
+
+        // Re-verify against current manifest to guarantee zero duplicates or overwrites
+        const currentCodes = new Set(
+          state.manifest.reels.map((r) => String(r.shortcode || '').trim().toLowerCase())
+        );
+        const strictlyNewReels = state.pendingImportReels.filter(
+          (r) => !currentCodes.has(String(r.shortcode || '').trim().toLowerCase())
+        );
+
+        if (strictlyNewReels.length === 0) {
+          closeModal('uploadModal');
+          showToast('Todos los Reels de este chat ya estaban registrados.', 'info');
+          return;
+        }
+
+        const count = strictlyNewReels.length;
+        state.manifest.reels.unshift(...strictlyNewReels);
+        state.pendingImportReels = [];
+
+        closeModal('uploadModal');
+        renderAll();
+
+        const ok = await pushManifestToGitHub(`Importar ${count} nuevos Reels desde chat de WhatsApp`);
+        if (ok) {
+          showToast(`${count} Reels nuevos añadidos (los anteriores se mantienen intactos).`, 'success');
+        }
+      });
+
+      // 9. Bind Editor Role Login & Password Update Forms
+      document.getElementById('editorLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('editorPasswordInput');
+        const errorMsg = document.getElementById('editorLoginError');
+        const candidateHash = await sha256Hex(input.value.trim());
+        const expectedHash =
+          (state.manifest.security && state.manifest.security.editorPasswordHash) ||
+          state.defaultPasswordHash;
+
+        if (candidateHash === expectedHash) {
+          state.role = 'editor';
+          sessionStorage.setItem(STORAGE_KEYS.EDITOR_ROLE, 'editor');
+          errorMsg.classList.add('hidden');
+          updateRoleUI();
+          closeModal('roleModal');
+          renderAll();
+          showToast('Acceso concedido como Editor de vídeos.', 'success');
+        } else {
+          errorMsg.classList.remove('hidden');
+          input.focus();
+        }
+      });
+
+      document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isEditorMode()) return;
+        const newPassInput = document.getElementById('newEditorPasswordInput');
+        const newPass = newPassInput.value.trim();
+        if (newPass.length < 4) return;
+
+        const newHash = await sha256Hex(newPass);
+        state.manifest.security = { editorPasswordHash: newHash };
+        newPassInput.value = '';
+
+        const ok = await pushManifestToGitHub('Actualizar contraseña cifrada de editor');
+        if (ok) {
+          showToast('Nueva contraseña cifrada guardada en manifest.json.', 'success');
+        }
+      });
+
+      // 10. Bind New Tag Creation Form
+      document.getElementById('newTagForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isEditorMode()) return;
+        const nameInput = document.getElementById('newTagName');
+        const colorSelect = document.getElementById('newTagColor');
+        const label = nameInput.value.trim();
+        if (!label) return;
+
+        const slug = label
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '');
+
+        const tagId = slug || `tag-${Date.now()}`;
+        if (state.manifest.tags.some((t) => t.id === tagId)) {
+          showToast('Ya existe una etiqueta con ese nombre.', 'warning');
+          return;
+        }
+
+        state.manifest.tags.push({
+          id: tagId,
+          label: label,
+          color: colorSelect.value
+        });
+
+        nameInput.value = '';
+        renderTagManagerList();
+        renderAll();
+
+        const ok = await pushManifestToGitHub(`Añadir etiqueta "${label}"`);
+        if (ok) showToast(`Etiqueta "${label}" creada y guardada`, 'success');
+      });
+    });
+  </script>
+</body>
+</html>
