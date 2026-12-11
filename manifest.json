@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:08:48.529Z",
+  "lastUpdated": "2026-12-11T13:09:03.114Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -19,6 +19,11 @@
       "id": "top-of-funnel",
       "label": "Top of Funnel",
       "color": "indigo"
+    },
+    {
+      "id": "bottom-funnel",
+      "label": "Bottom funnel",
+      "color": "purple"
     }
   ],
   "reels": [
@@ -1845,11 +1850,12 @@
       "comment": "Gancho: Frase opinionada seguido de corte al resumen del vid anterior\nMuchos cortes de planos en B al principio\nEdicion con IA mientras da una explicación de cómo va a plantear el diseño.",
       "reviewed": true,
       "tags": [
-        "necesita-desarrollo"
+        "necesita-desarrollo",
+        "bottom-funnel"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:01.896Z",
       "likes": 1,
-      "updatedAt": "2026-12-11T12:46:34.101Z"
+      "updatedAt": "2026-12-11T13:09:02.201Z"
     }
   ]
 }
