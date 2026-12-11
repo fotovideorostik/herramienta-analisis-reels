@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T11:32:57.773Z",
+  "lastUpdated": "2026-12-11T12:15:06.429Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1800,7 +1800,8 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
       "reviewed": false,
-      "tags": []
+      "tags": [],
+      "metricsCheckedAt": "2026-12-11T12:15:02.099Z"
     },
     {
       "id": "reel_DgxO2ZUAohX",
@@ -1811,7 +1812,9 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
       "reviewed": false,
-      "tags": []
+      "tags": [],
+      "metricsCheckedAt": "2026-12-11T12:15:03.928Z",
+      "likes": 2222
     },
     {
       "id": "reel_Df9troDBT_c",
@@ -1822,7 +1825,9 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
       "reviewed": false,
-      "tags": []
+      "tags": [],
+      "metricsCheckedAt": "2026-12-11T12:15:01.896Z",
+      "likes": 1
     }
   ]
 }
