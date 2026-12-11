@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T12:15:16.293Z",
+  "lastUpdated": "2026-12-11T12:32:13.810Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1835,10 +1835,13 @@
       "sharedAt": "2026-12-10T19:03:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
-      "reviewed": false,
-      "tags": [],
+      "reviewed": true,
+      "tags": [
+        "necesita-desarrollo"
+      ],
       "metricsCheckedAt": "2026-12-11T12:15:01.896Z",
-      "likes": 1
+      "likes": 1,
+      "updatedAt": "2026-12-11T12:32:13.750Z"
     }
   ]
 }
