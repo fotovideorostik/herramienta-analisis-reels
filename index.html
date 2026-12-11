@@ -13,6 +13,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
+  <!-- Suppress Tailwind CDN dev-only console notice in single-file production deployment -->
+  <script>
+    (function () {
+      const origWarn = console.warn;
+      console.warn = function (...args) {
+        if (typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com should not be used in production')) {
+          return;
+        }
+        origWarn.apply(console, args);
+      };
+    })();
+  </script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -159,7 +171,9 @@
             class="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-stone-100 hover:bg-stone-200 dark:bg-studio-darkCard dark:hover:bg-stone-800 border-studio-lightBorder dark:border-studio-darkBorder"
             title="Configurar conexión con GitHub y manifest.json">
             <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-[#ff7b00] animate-pulse shrink-0"></span>
-            <i data-lucide="github" class="w-4 h-4 shrink-0"></i>
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+            </svg>
             <span id="ghStatusText" class="btn-label hidden md:inline">GitHub</span>
           </button>
 
@@ -377,7 +391,9 @@
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="p-2 rounded-xl bg-[#ff7b00]/15 text-[#ff7b00]">
-            <i data-lucide="github" class="w-5 h-5"></i>
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+            </svg>
           </div>
           <div>
             <h3 class="text-base font-bold">Persistencia en GitHub</h3>
@@ -1512,18 +1528,22 @@
     // =========================================================================
     const detectingShortcodes = new Set();
     let metricsSaveTimer = null;
+    const providerCooldownUntil = {
+      microlink: 0,
+      jina: 0
+    };
 
     function parseDetectedMetric(rawStr) {
       if (typeof rawStr === 'number' && !isNaN(rawStr)) {
         return rawStr >= 0 ? Math.round(rawStr) : null;
       }
-      const str = String(rawStr ?? '').trim().toLowerCase();
+      const str = String(rawStr ?? '').replace(/[\u00A0\u202F]/g, ' ').trim().toLowerCase();
       if (!str) return null;
 
       // Handle abbreviated units: "14.5K", "14,5 mil", "1.2M", "1,2 mill"
-      const suffixMatch = str.match(/^([\d.,]+)\s*(?:de\s+)?(k|mil|m|mill|millones?)\b/i);
+      const suffixMatch = str.match(/^([\d.,\s]+)\s*(?:de\s+)?(k|mil|m|mill|millones?)\b/i);
       if (suffixMatch) {
-        let numPart = suffixMatch[1].trim();
+        let numPart = suffixMatch[1].replace(/\s+/g, '').trim();
         if (numPart.includes(',') && numPart.includes('.')) {
           if (numPart.lastIndexOf(',') > numPart.lastIndexOf('.')) {
             numPart = numPart.replace(/\./g, '').replace(',', '.');
@@ -1540,7 +1560,7 @@
         return Math.round(normalized * multiplier);
       }
 
-      // Plain integer with optional thousands separators ("2,210" or "2.210")
+      // Plain integer with optional thousands separators ("2,210", "2.210" or "2 210")
       const digitsOnly = str.replace(/[^\d]/g, '');
       if (!digitsOnly) return null;
       const parsed = parseInt(digitsOnly, 10);
@@ -1554,6 +1574,7 @@
 
     function extractMetricsFromText(text) {
       if (!text) return { likes: null, views: null };
+      const normalizedText = String(text).replace(/[\u00A0\u202F]/g, ' ');
       let likes = null;
       let views = null;
 
@@ -1564,7 +1585,7 @@
         /"like_count"\s*:\s*(\d+)/
       ];
       for (const rx of jsonLikePatterns) {
-        const m = text.match(rx);
+        const m = normalizedText.match(rx);
         if (m && m[1]) {
           const val = parseInt(m[1], 10);
           if (!isNaN(val) && val >= 0) {
@@ -1582,7 +1603,7 @@
         /"view_count"\s*:\s*(\d+)/
       ];
       for (const rx of jsonViewPatterns) {
-        const m = text.match(rx);
+        const m = normalizedText.match(rx);
         if (m && m[1]) {
           const val = parseInt(m[1], 10);
           if (!isNaN(val) && val >= 0) {
@@ -1592,18 +1613,84 @@
         }
       }
 
-      // 2. Match OpenGraph & rendered UI strings ("2,210 likes", "14,5 mil Me gusta", "54.2K views", "48 mil reproducciones")
+      // 2. Match OpenGraph & rendered UI strings ("2,210 likes", "2 210 Me gusta", "54.2K views", "48 mil reproducciones")
       if (likes === null) {
-        const likeMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:me\s*gusta|likes?)\b/i);
+        const likeMatch = normalizedText.match(/([\d.,]+(?:\s+\d{3})*(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:me\s*gusta|likes?)\b/i);
         if (likeMatch) {
           likes = parseDetectedMetric(likeMatch[1]);
         }
       }
 
       if (views === null) {
-        const viewMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:reproducciones|visualizaciones|views?|plays?)\b/i);
+        const viewMatch = normalizedText.match(/([\d.,]+(?:\s+\d{3})*(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:reproducciones|visualizaciones|views?|plays?)\b/i);
         if (viewMatch) {
           views = parseDetectedMetric(viewMatch[1]);
+        }
+      }
+
+      return { likes, views };
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 7500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchReelMetricsAutomatically(shortcode) {
+      const reelUrl = `https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/`;
+      let likes = null;
+      let views = null;
+      const now = Date.now();
+
+      // Source 1: CORS-native Jina Reader (renders page text to capture plays/views & likes)
+      if (now >= providerCooldownUntil.jina) {
+        try {
+          const jinaRes = await fetchWithTimeout(
+            `https://r.jina.ai/${reelUrl}`,
+            { headers: { 'Accept': 'text/plain', 'X-Return-Format': 'text' } },
+            8500
+          );
+          if (jinaRes.status === 429 || jinaRes.status === 403) {
+            providerCooldownUntil.jina = Date.now() + 10 * 60 * 1000;
+          } else if (jinaRes.ok) {
+            const pageText = await jinaRes.text();
+            if (pageText && pageText.length > 50) {
+              const parsedPage = extractMetricsFromText(pageText);
+              if (parsedPage.likes !== null) likes = parsedPage.likes;
+              if (parsedPage.views !== null) views = parsedPage.views;
+            }
+          }
+        } catch (_) {
+          // Ignore network timeout silently
+        }
+      }
+
+      // Source 2: CORS-native Microlink OpenGraph metadata API (with rate-limit circuit breaker)
+      if ((likes === null || views === null) && Date.now() >= providerCooldownUntil.microlink) {
+        try {
+          const mlRes = await fetchWithTimeout(
+            `https://api.microlink.io/?url=${encodeURIComponent(reelUrl)}`,
+            { headers: { 'Accept': 'application/json' } },
+            7000
+          );
+          if (mlRes.status === 429 || mlRes.status === 400) {
+            providerCooldownUntil.microlink = Date.now() + 10 * 60 * 1000;
+          } else if (mlRes.ok) {
+            const mlJson = await mlRes.json();
+            if (mlJson && mlJson.status === 'success' && mlJson.data) {
+              const combinedMeta = `${mlJson.data.title || ''} ${mlJson.data.description || ''}`;
+              const parsedMeta = extractMetricsFromText(combinedMeta);
+              if (likes === null && parsedMeta.likes !== null) likes = parsedMeta.likes;
+              if (views === null && parsedMeta.views !== null) views = parsedMeta.views;
+            }
+          }
+        } catch (_) {
+          // Fallback silently if timed out
         }
       }
 
@@ -1719,6 +1806,11 @@
     }
 
     function scheduleBatchMetricsDetection(reelsList) {
+      const now = Date.now();
+      if (now < providerCooldownUntil.jina && now < providerCooldownUntil.microlink) {
+        return;
+      }
+
       const candidates = (reelsList || []).filter((r) => {
         if (r.deleted || detectingShortcodes.has(r.shortcode)) return false;
         const hasLikes = typeof r.likes === 'number' && r.likes > 0;
@@ -1733,18 +1825,23 @@
 
       if (candidates.length === 0) return;
 
+      // Sequential polite queue (1 request at a time with 1.4s pause) to avoid HTTP 429 bursts
       let cursor = 0;
-      const concurrency = 3;
-      const runWorker = async () => {
+      const runQueue = async () => {
         while (cursor < candidates.length) {
+          const currentNow = Date.now();
+          if (currentNow < providerCooldownUntil.jina && currentNow < providerCooldownUntil.microlink) {
+            break;
+          }
           const item = candidates[cursor++];
           await autoDetectMetricsForReel(item);
+          if (cursor < candidates.length) {
+            await new Promise((resolve) => setTimeout(resolve, 1400));
+          }
         }
       };
 
-      for (let i = 0; i < Math.min(concurrency, candidates.length); i++) {
-        runWorker();
-      }
+      runQueue();
     }
 
     // =========================================================================
@@ -2199,9 +2296,9 @@
                 <iframe
                   data-src="${escapeHtml(embedUrl)}"
                   title="Instagram Reel ${escapeHtml(reel.shortcode)}"
-                  allowtransparency="true"
-                  allowfullscreen="true"
-                  scrolling="no"
+                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allowfullscreen
                   loading="lazy">
                 </iframe>
               </div>
@@ -2311,13 +2408,19 @@
     function initLazyIframes() {
       const iframes = document.querySelectorAll('iframe[data-src]');
       if (!('IntersectionObserver' in window)) {
-        iframes.forEach((frame) => {
-          frame.src = frame.getAttribute('data-src');
-          frame.removeAttribute('data-src');
+        iframes.forEach((frame, idx) => {
+          setTimeout(() => {
+            const src = frame.getAttribute('data-src');
+            if (src) {
+              frame.src = src;
+              frame.removeAttribute('data-src');
+            }
+          }, idx * 180);
         });
         return;
       }
 
+      let staggerIndex = 0;
       const observer = new IntersectionObserver(
         (entries, obs) => {
           entries.forEach((entry) => {
@@ -2325,14 +2428,17 @@
               const frame = entry.target;
               const src = frame.getAttribute('data-src');
               if (src) {
-                frame.src = src;
-                frame.removeAttribute('data-src');
+                const delay = staggerIndex++ * 180;
+                setTimeout(() => {
+                  frame.src = src;
+                  frame.removeAttribute('data-src');
+                }, delay);
               }
               obs.unobserve(frame);
             }
           });
         },
-        { rootMargin: '300px 0px' }
+        { rootMargin: '250px 0px' }
       );
 
       iframes.forEach((frame) => observer.observe(frame));
