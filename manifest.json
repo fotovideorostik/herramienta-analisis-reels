@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:14:06.235Z",
+  "lastUpdated": "2026-12-11T13:14:11.071Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1693,7 +1693,8 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
       "reviewed": false,
-      "tags": []
+      "tags": [],
+      "likes": 3
     },
     {
       "id": "reel_DgaIyNGoyW-",
