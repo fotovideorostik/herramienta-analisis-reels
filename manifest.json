@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:09:09.996Z",
+  "lastUpdated": "2026-12-11T13:09:41.506Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1793,11 +1793,12 @@
       "sender": "S. I. T. Granollers | Instalación de Aire Acondicionado y",
       "sharedAt": "2026-12-07T08:43:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
-      "comment": "",
-      "reviewed": false,
+      "comment": "POV, muy facil de recrear, CERO edición",
+      "reviewed": true,
       "tags": [],
       "metricsCheckedAt": "2026-12-11T12:15:07.829Z",
-      "likes": 16000
+      "likes": 16000,
+      "updatedAt": "2026-12-11T13:09:40.592Z"
     },
     {
       "id": "reel_DgqO_pTTtbD",
