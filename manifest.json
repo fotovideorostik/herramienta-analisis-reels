@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:12:16.248Z",
+  "lastUpdated": "2026-12-11T13:13:20.529Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1754,10 +1754,13 @@
       "sharedAt": "2026-12-06T11:24:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
-      "reviewed": false,
-      "tags": [],
+      "reviewed": true,
+      "tags": [
+        "tips-tricks"
+      ],
       "metricsCheckedAt": "2026-12-11T12:15:13.778Z",
-      "likes": 8
+      "likes": 8,
+      "updatedAt": "2026-12-11T13:13:19.605Z"
     },
     {
       "id": "reel_DdFdFiavMJ0",
