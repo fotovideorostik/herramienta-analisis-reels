@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T14:47:20.718Z",
+  "lastUpdated": "2026-12-11T14:47:23.604Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1872,11 +1872,12 @@
       "comment": "",
       "reviewed": true,
       "tags": [
-        "mid-funnel"
+        "mid-funnel",
+        "necesita-desarrollo"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:03.928Z",
       "likes": 2222,
-      "updatedAt": "2026-12-11T14:47:19.800Z"
+      "updatedAt": "2026-12-11T14:47:22.687Z"
     },
     {
       "id": "reel_Df9troDBT_c",
