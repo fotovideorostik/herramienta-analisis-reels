@@ -900,7 +900,9 @@
           cache: 'no-store'
         });
         if (!res.ok) return false;
-        const parsed = await res.json();
+        const rawText = await res.text();
+        if (!rawText || !rawText.trim()) return false;
+        const parsed = JSON.parse(rawText);
         state.manifest = {
           version: parsed.version || '1.0',
           lastUpdated: parsed.lastUpdated || new Date().toISOString(),
@@ -963,8 +965,24 @@
 
         const data = await res.json();
         state.githubSha = data.sha;
-        const decodedContent = base64ToUtf8(data.content);
+        const decodedContent = base64ToUtf8(data.content || '');
+
+        // Handle an existing but completely empty manifest.json file (0 bytes / whitespace)
+        if (!decodedContent || !decodedContent.trim()) {
+          ensureDefaultTags();
+          const initialized = await pushManifestToGitHub(
+            'Inicializar estructura JSON en manifest.json vacío'
+          );
+          if (initialized && !silent) {
+            showToast('Archivo manifest.json vacío inicializado en GitHub.', 'success');
+          }
+          renderAll();
+          return;
+        }
+
         const parsed = JSON.parse(decodedContent);
+        const needsSchemaInit =
+          !parsed || typeof parsed !== 'object' || Object.keys(parsed).length === 0;
 
         state.manifest = {
           version: parsed.version || '1.0',
@@ -980,6 +998,11 @@
         };
         ensureDefaultTags();
         saveToLocalCache();
+
+        if (needsSchemaInit) {
+          await pushManifestToGitHub('Inicializar esquema en manifest.json');
+        }
+
         renderAll();
         if (!silent) showToast('Sincronizado con GitHub manifest.json', 'success');
       } catch (err) {
