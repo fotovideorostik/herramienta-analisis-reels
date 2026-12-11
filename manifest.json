@@ -1,1 +1,20 @@
-
+{
+  "version": "1.0",
+  "lastUpdated": "2026-12-11T11:23:37.612Z",
+  "security": {
+    "editorPasswordHash": "babd2152c1e6d655b589b00c7f1dd6918293b2df82dbef58471c49fbbb9ee396"
+  },
+  "tags": [
+    {
+      "id": "factible",
+      "label": "Factible",
+      "color": "emerald"
+    },
+    {
+      "id": "necesita-desarrollo",
+      "label": "Necesita ser desarrollado",
+      "color": "amber"
+    }
+  ],
+  "reels": []
+}
