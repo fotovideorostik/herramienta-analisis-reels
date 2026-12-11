@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T14:47:23.604Z",
+  "lastUpdated": "2026-12-11T14:47:59.009Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -39,6 +39,11 @@
       "id": "mid-funnel",
       "label": "Mid funnel",
       "color": "sky"
+    },
+    {
+      "id": "efectos-ia",
+      "label": "Efectos IA",
+      "color": "rose"
     }
   ],
   "reels": [
@@ -1873,11 +1878,12 @@
       "reviewed": true,
       "tags": [
         "mid-funnel",
-        "necesita-desarrollo"
+        "necesita-desarrollo",
+        "efectos-ia"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:03.928Z",
       "likes": 2222,
-      "updatedAt": "2026-12-11T14:47:22.687Z"
+      "updatedAt": "2026-12-11T14:47:58.093Z"
     },
     {
       "id": "reel_Df9troDBT_c",
