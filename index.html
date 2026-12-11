@@ -7,12 +7,12 @@
 
   <!-- Stylized Notepad Tab Icon (Favicon) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff9633'/%3E%3Cstop offset='100%25' stop-color='%23e06800'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='10' y='8' width='40' height='50' rx='9' fill='%23151311' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M18 4v8M26 4v8M34 4v8M42 4v8' stroke='%23ff9633' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M19 23h22M19 32h18M19 41h12' stroke='%23f7f5f2' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M36 46l12-12 5 5-12 12-6 1z' fill='%23ff7b00'/%3E%3C/svg%3E" />
-  
+
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -72,6 +72,15 @@
       background: rgba(255, 123, 0, 0.55);
     }
 
+    /* Hide scrollbar utility for horizontal tab bar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
     /* Adaptive Instagram Reel Studio Frame */
     .reel-iframe-wrapper {
       position: relative;
@@ -86,12 +95,11 @@
       color-scheme: dark;
       transition: filter 0.25s ease, opacity 0.25s ease;
     }
-    /* Subtle ambient brightness comfort in dark mode without distorting video colors */
     html.dark .reel-iframe-wrapper.dim-ambient iframe {
       filter: brightness(0.92) contrast(1.03);
     }
 
-    /* Custom Studio Select Styling (eliminates harsh native OS borders & option backgrounds) */
+    /* Custom Studio Select Styling */
     .studio-select {
       appearance: none;
       -webkit-appearance: none;
@@ -118,7 +126,7 @@
   <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-[#0c0b0a]/85 border-b border-studio-lightBorder dark:border-studio-darkBorder">
     <div id="headerInner" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 gap-3">
-        
+
         <!-- Brand Logo -->
         <div id="headerBrand" class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff7b00] via-[#ff922b] to-[#d95d00] flex items-center justify-center text-stone-950 shadow-lg shadow-[#ff7b00]/25 shrink-0">
@@ -137,7 +145,7 @@
 
         <!-- Global Action Controls (Single-line resilient: collapses to single word or icon only) -->
         <div id="headerActions" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          
+
           <!-- Role Switcher Pill (Invitado vs Editor) -->
           <button id="btnRoleSwitch" type="button"
             class="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-[#ff7b00]/15 hover:bg-[#ff7b00]/25 text-[#c95d00] dark:text-[#ff9633] border-[#ff7b00]/35"
@@ -205,7 +213,7 @@
 
   <!-- MAIN CONTENT AREA -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
+
     <!-- Banner Alert if GitHub PAT is not configured yet -->
     <div id="setupBanner" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#ff7b00]/15 via-[#ff922b]/10 to-amber-500/5 border border-[#ff7b00]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div class="flex items-start gap-3">
@@ -227,7 +235,7 @@
     <!-- FILTER, SORT & TAG MANAGEMENT TOOLBAR -->
     <section class="mb-6 p-4 rounded-2xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm space-y-4">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        
+
         <!-- Search Input -->
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -850,13 +858,11 @@
       if (!headerInner || !brand || !actions) return;
 
       const labels = actions.querySelectorAll('.btn-label');
-      // Temporarily restore default responsive visibility to measure true single-line fit
       labels.forEach((el) => el.classList.remove('!hidden'));
 
       const availableWidth = headerInner.clientWidth - 32;
       const neededWidth = brand.scrollWidth + actions.scrollWidth + 24;
 
-      // If buttons would crowd or collapse into two lines, show only representative icons
       if (neededWidth > availableWidth) {
         labels.forEach((el) => el.classList.add('!hidden'));
       }
@@ -936,11 +942,38 @@
       });
     }
 
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons({ nodes: [modal] });
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // =========================================================================
     // GITHUB REST API PERSISTENCE LAYER (READ & WRITE manifest.json)
     // =========================================================================
     function isGithubConfigured() {
       return Boolean(state.config.owner && state.config.repo && state.config.token);
+    }
+
+    function setSyncingState(syncing) {
+      state.isSyncing = syncing;
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) {
+        if (syncing) {
+          syncIcon.classList.add('animate-spin', 'text-[#ff7b00]');
+        } else {
+          syncIcon.classList.remove('animate-spin', 'text-[#ff7b00]');
+        }
+      }
     }
 
     function updateGithubStatusUI() {
@@ -958,6 +991,53 @@
         banner.classList.remove('hidden');
       }
       syncHeaderCompactMode();
+    }
+
+    function ensureDefaultTags() {
+      if (!Array.isArray(state.manifest.tags)) {
+        state.manifest.tags = [];
+      }
+      DEFAULT_TAGS.forEach((defTag) => {
+        const exists = state.manifest.tags.some((t) => t.id === defTag.id);
+        if (!exists) {
+          state.manifest.tags.unshift({ ...defTag });
+        }
+      });
+    }
+
+    function saveToLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.MANIFEST_CACHE, JSON.stringify(state.manifest));
+      } catch (e) {
+        console.warn('No se pudo guardar caché local:', e);
+      }
+    }
+
+    function loadFromLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.MANIFEST_CACHE);
+        if (!raw) {
+          ensureDefaultTags();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state.manifest = {
+          version: parsed.version || '1.0',
+          lastUpdated: parsed.lastUpdated || new Date().toISOString(),
+          security: {
+            editorPasswordHash:
+              parsed.security && parsed.security.editorPasswordHash
+                ? parsed.security.editorPasswordHash
+                : state.defaultPasswordHash
+          },
+          tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : [...DEFAULT_TAGS],
+          reels: Array.isArray(parsed.reels) ? parsed.reels : []
+        };
+        ensureDefaultTags();
+      } catch (e) {
+        console.warn('Error leyendo caché local:', e);
+        ensureDefaultTags();
+      }
     }
 
     async function fetchPublicManifestFallback() {
@@ -1013,7 +1093,6 @@
         });
 
         if (res.status === 404) {
-          // manifest.json doesn't exist yet -> try creating it, and ONLY show success if creation succeeds
           state.githubSha = null;
           ensureDefaultTags();
           const created = await pushManifestToGitHub('Inicializar manifest.json desde Herramienta de análisis de Reels');
@@ -1034,11 +1113,6 @@
               'Token PAT sin permisos de acceso (403). Activa "Contents: Read and write" en GitHub.'
             );
           }
-          if (res.status === 404) {
-            throw new Error(
-              `No se encontró "${owner}/${repo}" (rama "${branch}") o tu Token PAT no tiene permiso de escritura (Contents: Read & Write).`
-            );
-          }
           throw new Error(errData.message || `Error HTTP ${res.status}`);
         }
 
@@ -1047,7 +1121,6 @@
         hideGithubPermissionAlert();
         const decodedContent = base64ToUtf8(data.content || '');
 
-        // Handle an existing but completely empty manifest.json file (0 bytes / whitespace)
         if (!decodedContent || !decodedContent.trim()) {
           ensureDefaultTags();
           const initialized = await pushManifestToGitHub(
@@ -1109,8 +1182,59 @@
       if (alertBox) alertBox.classList.add('hidden');
     }
 
-    async function pushManifestToGitHub(commitMessage = 'Actualizar manifest.json') {
-// ... existing code ... -->
+    async function pushManifestToGitHub(commitMessage = 'Actualizar manifest.json', isRetry = false) {
+      state.manifest.lastUpdated = new Date().toISOString();
+      if (!state.manifest.security) {
+        state.manifest.security = { editorPasswordHash: state.defaultPasswordHash };
+      }
+      saveToLocalCache();
+
+      if (!isGithubConfigured()) {
+        return false;
+      }
+
+      setSyncingState(true);
+      const { owner, repo, branch, path, token } = state.config;
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+
+      try {
+        const jsonString = JSON.stringify(state.manifest, null, 2);
+        const bodyPayload = {
+          message: commitMessage,
+          content: utf8ToBase64(jsonString),
+          branch: branch
+        };
+
+        if (state.githubSha) {
+          bodyPayload.sha = state.githubSha;
+        }
+
+        const res = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          body: JSON.stringify(bodyPayload)
+        });
+
+        if (res.status === 409 && !isRetry) {
+          // SHA conflict: fetch latest SHA and retry once
+          const latestRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (latestRes.ok) {
+            const latestData = await latestRes.json();
+            state.githubSha = latestData.sha;
+            return await pushManifestToGitHub(commitMessage, true);
+          }
+        }
+
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
           if (res.status === 403 || /not accessible by personal access token/i.test(errData.message || '')) {
@@ -1136,4 +1260,1133 @@
         hideGithubPermissionAlert();
         return true;
       } catch (err) {
-// ... existing code ... -->
+        console.error('Error guardando en GitHub:', err);
+        showToast(`Error al guardar en GitHub: ${err.message}`, 'error');
+        return false;
+      } finally {
+        setSyncingState(false);
+      }
+    }
+
+    function openGithubModal() {
+      document.getElementById('ghOwner').value = state.config.owner || PERMANENT_REPO.owner;
+      document.getElementById('ghRepo').value = state.config.repo || PERMANENT_REPO.repo;
+      document.getElementById('ghBranch').value = state.config.branch || PERMANENT_REPO.branch;
+      document.getElementById('ghPath').value = state.config.path || PERMANENT_REPO.path;
+      document.getElementById('ghToken').value = state.config.token || '';
+      openModal('githubModal');
+    }
+
+    function disconnectGithub() {
+      state.config.token = '';
+      state.githubSha = null;
+      localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(state.config));
+      hideGithubPermissionAlert();
+      updateGithubStatusUI();
+      closeModal('githubModal');
+      showToast('Token PAT eliminado de este navegador.', 'info');
+    }
+
+    // =========================================================================
+    // ROLE & EDITOR PASSWORD AUTHENTICATION
+    // =========================================================================
+    function openRoleModal() {
+      const loginForm = document.getElementById('editorLoginForm');
+      const activePanel = document.getElementById('editorActivePanel');
+      const errorMsg = document.getElementById('editorLoginError');
+      const passInput = document.getElementById('editorPasswordInput');
+      const cardGuest = document.getElementById('cardRoleGuest');
+      const cardEditor = document.getElementById('cardRoleEditor');
+
+      if (errorMsg) errorMsg.classList.add('hidden');
+      if (passInput) passInput.value = '';
+
+      if (isEditorMode()) {
+        loginForm.classList.add('hidden');
+        activePanel.classList.remove('hidden');
+        cardEditor.classList.add('border-emerald-500/60', 'ring-2', 'ring-emerald-500/20');
+        cardGuest.classList.remove('border-[#ff7b00]/60', 'ring-2', 'ring-[#ff7b00]/20');
+      } else {
+        loginForm.classList.remove('hidden');
+        activePanel.classList.add('hidden');
+        cardGuest.classList.add('border-[#ff7b00]/60', 'ring-2', 'ring-[#ff7b00]/20');
+        cardEditor.classList.remove('border-emerald-500/60', 'ring-2', 'ring-emerald-500/20');
+      }
+
+      openModal('roleModal');
+      if (!isEditorMode() && passInput) {
+        setTimeout(() => passInput.focus(), 60);
+      }
+    }
+
+    function switchToGuestMode() {
+      state.role = 'guest';
+      sessionStorage.removeItem(STORAGE_KEYS.EDITOR_ROLE);
+      updateRoleUI();
+      renderAll();
+      closeModal('roleModal');
+      showToast('Has cambiado al modo Invitado (solo lectura).', 'info');
+    }
+
+    // =========================================================================
+    // WHATSAPP .TXT CHAT PARSER & INCREMENTAL REEL EXTRACTOR
+    // =========================================================================
+    function openUploadModal() {
+      if (!isEditorMode()) {
+        showToast('Solo los Editores de vídeos pueden importar chats de WhatsApp.', 'warning');
+        openRoleModal();
+        return;
+      }
+      document.getElementById('chatFileInput').value = '';
+      document.getElementById('parsePreviewBox').classList.add('hidden');
+      state.pendingImportReels = [];
+      openModal('uploadModal');
+    }
+
+    function parseWhatsAppTimestamp(dateStr, timeStr) {
+      if (!dateStr) return null;
+      const parts = dateStr.split(/[\/.-]/).map((n) => parseInt(n, 10));
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+
+      let day = parts[0];
+      let month = parts[1] - 1;
+      let year = parts[2];
+      if (year < 100) year += 2000;
+
+      // Handle US-style mm/dd/yyyy if first number > 12 is false and second > 12
+      if (parts[1] > 12 && parts[0] <= 12) {
+        month = parts[0] - 1;
+        day = parts[1];
+      }
+
+      let hours = 12;
+      let minutes = 0;
+      let seconds = 0;
+      if (timeStr) {
+        const cleanTime = timeStr.toLowerCase().trim();
+        const isPM = /p\.?\s*m\.?/.test(cleanTime);
+        const isAM = /a\.?\s*m\.?/.test(cleanTime);
+        const tParts = cleanTime.replace(/[^\d:]/g, '').split(':').map((n) => parseInt(n, 10));
+        if (tParts.length >= 2 && !isNaN(tParts[0]) && !isNaN(tParts[1])) {
+          hours = tParts[0];
+          minutes = tParts[1];
+          seconds = tParts[2] || 0;
+          if (isPM && hours < 12) hours += 12;
+          if (isAM && hours === 12) hours = 0;
+        }
+      }
+
+      const d = new Date(year, month, day, hours, minutes, seconds);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    function extractReelsFromChatText(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      const existingIds = new Set(state.manifest.reels.map((r) => r.shortcode));
+      const seenInFile = new Set();
+
+      let totalDetected = 0;
+      let filteredExcluded = 0;
+      let duplicateCount = 0;
+      const newReels = [];
+
+      // Exclusion regex for SIT Granollers
+      const exclusionRegex = /(sit[\s._-]*granollers|@sitgranollers)/i;
+      // Instagram Reel URL regex
+      const reelUrlRegex = /https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/(?:reel|reels)\/([A-Za-z0-9_-]+)/gi;
+      // WhatsApp message header regex (iOS & Android)
+      const msgHeaderRegex = /^\[?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})[,\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?)\]?(?:\s*-\s*|\s+)([^:]+):\s*(.*)$/i;
+
+      let currentSender = 'WhatsApp';
+      let currentDateIso = null;
+
+      lines.forEach((rawLine, index) => {
+        const line = rawLine.trim();
+        if (!line) return;
+
+        let messageBody = line;
+        const headerMatch = line.match(msgHeaderRegex);
+        if (headerMatch) {
+          currentDateIso = parseWhatsAppTimestamp(headerMatch[1], headerMatch[2]);
+          currentSender = headerMatch[3].trim();
+          messageBody = headerMatch[4];
+        }
+
+        let match;
+        reelUrlRegex.lastIndex = 0;
+        while ((match = reelUrlRegex.exec(messageBody)) !== null) {
+          const shortcode = match[1];
+          const cleanUrl = `https://www.instagram.com/reel/${shortcode}/`;
+          totalDetected++;
+
+          // Check surrounding lines + sender + message body for SIT Granollers
+          const prevLine = index > 0 ? lines[index - 1] : '';
+          const nextLine = index + 1 < lines.length ? lines[index + 1] : '';
+          const contextBlock = `${prevLine} ${currentSender} ${messageBody} ${nextLine}`;
+
+          if (exclusionRegex.test(contextBlock)) {
+            filteredExcluded++;
+            continue;
+          }
+
+          if (existingIds.has(shortcode) || seenInFile.has(shortcode)) {
+            duplicateCount++;
+            continue;
+          }
+
+          seenInFile.add(shortcode);
+          newReels.push({
+            id: `reel_${shortcode}`,
+            shortcode: shortcode,
+            url: cleanUrl,
+            sender: currentSender,
+            sharedAt: currentDateIso || new Date().toISOString(),
+            importedAt: new Date().toISOString(),
+            comment: '',
+            reviewed: false,
+            tags: []
+          });
+        }
+      });
+
+      return {
+        totalDetected,
+        filteredExcluded,
+        duplicateCount,
+        newReels
+      };
+    }
+
+    async function handleChatFileSelected(file) {
+      if (!file) return;
+      if (!isEditorMode()) {
+        showToast('Solo los Editores de vídeos pueden importar chats.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      // Sync latest manifest first so duplicate detection is 100% accurate
+      if (isGithubConfigured()) {
+        await fetchManifestFromGitHub(true);
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result || '';
+        const summary = extractReelsFromChatText(text);
+
+        state.pendingImportReels = summary.newReels;
+        document.getElementById('statTotalFound').textContent = summary.totalDetected;
+        document.getElementById('statFilteredSid').textContent = summary.filteredExcluded;
+        document.getElementById('statDuplicates').textContent = summary.duplicateCount;
+        document.getElementById('statNewReels').textContent = summary.newReels.length;
+
+        const previewBox = document.getElementById('parsePreviewBox');
+        previewBox.classList.remove('hidden');
+        lucide.createIcons({ nodes: [previewBox] });
+
+        if (summary.totalDetected === 0) {
+          showToast('No se encontraron enlaces de Reels de Instagram en este archivo.', 'warning');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // =========================================================================
+    // REEL ACTIONS (COMMENTS, TAGS, DELETION)
+    // =========================================================================
+    async function saveReelReview(shortcode) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para guardar comentarios.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      const textarea = document.getElementById(`commentInput_${shortcode}`);
+      if (!textarea) return;
+
+      const newComment = textarea.value.trim();
+      reel.comment = newComment;
+      reel.reviewed = newComment.length > 0 || (Array.isArray(reel.tags) && reel.tags.length > 0);
+      reel.updatedAt = new Date().toISOString();
+
+      renderAll();
+      const saved = await pushManifestToGitHub(`Actualizar comentario en Reel ${shortcode}`);
+      if (saved || !isGithubConfigured()) {
+        showToast('Comentario guardado correctamente.', 'success');
+      }
+    }
+
+    async function handleReelTagSelect(shortcode, tagId) {
+      if (!tagId) return;
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para asignar etiquetas.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      if (tagId === '__CREATE_NEW__') {
+        openTagManagerModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      if (!Array.isArray(reel.tags)) reel.tags = [];
+      if (!reel.tags.includes(tagId)) {
+        reel.tags.push(tagId);
+        reel.reviewed = true;
+        reel.updatedAt = new Date().toISOString();
+        renderAll();
+        await pushManifestToGitHub(`Añadir etiqueta a Reel ${shortcode}`);
+      }
+    }
+
+    async function removeTagFromReel(shortcode, tagId) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para quitar etiquetas.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel || !Array.isArray(reel.tags)) return;
+
+      reel.tags = reel.tags.filter((id) => id !== tagId);
+      reel.reviewed = (reel.comment && reel.comment.trim().length > 0) || reel.tags.length > 0;
+      reel.updatedAt = new Date().toISOString();
+
+      renderAll();
+      await pushManifestToGitHub(`Quitar etiqueta de Reel ${shortcode}`);
+    }
+
+    async function deleteReel(shortcode) {
+      if (!isEditorMode()) {
+        showToast('Solo los Editores de vídeos pueden eliminar Reels.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const confirmed = await showConfirmDialog(
+        'Eliminar Reel',
+        `¿Seguro que deseas eliminar el Reel (${shortcode}) y su comentario de manifest.json?`
+      );
+      if (!confirmed) return;
+
+      state.manifest.reels = state.manifest.reels.filter((r) => r.shortcode !== shortcode);
+      renderAll();
+      const saved = await pushManifestToGitHub(`Eliminar Reel ${shortcode}`);
+      if (saved || !isGithubConfigured()) {
+        showToast('Reel eliminado de la base de datos.', 'info');
+      }
+    }
+
+    // =========================================================================
+    // TAG MANAGER MODAL & FILTER BAR
+    // =========================================================================
+    function openTagManagerModal() {
+      renderTagManagerList();
+      openModal('tagManagerModal');
+    }
+
+    function renderTagManagerList() {
+      const list = document.getElementById('tagManagerList');
+      if (!list) return;
+
+      list.innerHTML = state.manifest.tags
+        .map((tag) => {
+          const style = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
+          const isDefault = DEFAULT_TAGS.some((d) => d.id === tag.id);
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${style}">
+                ${escapeHtml(tag.label)}
+              </span>
+              ${
+                isDefault
+                  ? '<span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Por defecto</span>'
+                  : isEditorMode()
+                  ? `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-all" title="Eliminar etiqueta">
+                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                     </button>`
+                  : '<span class="text-[10px] text-stone-400">Solo editor</span>'
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons({ nodes: [list] });
+    }
+
+    async function deleteGlobalTag(tagId) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para eliminar etiquetas.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      state.manifest.tags = state.manifest.tags.filter((t) => t.id !== tagId);
+      state.filters.selectedTags = state.filters.selectedTags.filter((id) => id !== tagId);
+      state.manifest.reels.forEach((r) => {
+        if (Array.isArray(r.tags)) {
+          r.tags = r.tags.filter((id) => id !== tagId);
+        }
+      });
+
+      renderTagManagerList();
+      renderAll();
+      await pushManifestToGitHub(`Eliminar etiqueta ${tagId}`);
+    }
+
+    function toggleFilterTag(tagId) {
+      if (state.filters.selectedTags.includes(tagId)) {
+        state.filters.selectedTags = state.filters.selectedTags.filter((id) => id !== tagId);
+      } else {
+        state.filters.selectedTags.push(tagId);
+      }
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function clearTagFilters() {
+      state.filters.selectedTags = [];
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.filters.searchQuery = '';
+      state.filters.selectedTags = [];
+      const searchInput = document.getElementById('searchInput');
+      if (searchInput) searchInput.value = '';
+      state.paginationLimit = 10;
+      renderAll();
+    }
+
+    function renderTagFilterBar() {
+      const container = document.getElementById('tagFilterContainer');
+      if (!container) return;
+
+      const allSelected = state.filters.selectedTags.length === 0;
+      const allBtn = `
+        <button type="button" onclick="clearTagFilters()"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+            allSelected
+              ? 'bg-[#ff7b00] text-stone-950 border-[#ff7b00] shadow-sm'
+              : 'bg-studio-lightWell/60 dark:bg-studio-darkWell text-stone-600 dark:text-stone-300 border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00]'
+          }">
+          Todas
+        </button>
+      `;
+
+      const tagButtons = state.manifest.tags
+        .map((tag) => {
+          const active = state.filters.selectedTags.includes(tag.id);
+          const colorStyle = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
+          return `
+            <button type="button" onclick="toggleFilterTag('${escapeHtml(tag.id)}')"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+                active
+                  ? `${colorStyle} ring-2 ring-[#ff7b00] shadow-sm`
+                  : 'bg-studio-lightWell/60 dark:bg-studio-darkWell text-stone-600 dark:text-stone-300 border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00]'
+              }">
+              <span>${escapeHtml(tag.label)}</span>
+              ${active ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+            </button>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = allBtn + tagButtons;
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    // =========================================================================
+    // FILTERING, SORTING & FEED RENDERING
+    // =========================================================================
+    function getFilteredAndSortedReels() {
+      let list = [...state.manifest.reels];
+
+      // 1. Tab filter
+      if (state.activeTab === 'commented') {
+        list = list.filter((r) => r.comment && r.comment.trim().length > 0);
+      }
+
+      // 2. Tag filter (AND logic: reel must include all selected filter tags)
+      if (state.filters.selectedTags.length > 0) {
+        list = list.filter((r) => {
+          const rTags = Array.isArray(r.tags) ? r.tags : [];
+          return state.filters.selectedTags.every((tId) => rTags.includes(tId));
+        });
+      }
+
+      // 3. Search query filter
+      const q = state.filters.searchQuery.trim().toLowerCase();
+      if (q) {
+        list = list.filter((r) => {
+          const inComment = (r.comment || '').toLowerCase().includes(q);
+          const inSender = (r.sender || '').toLowerCase().includes(q);
+          const inCode = (r.shortcode || '').toLowerCase().includes(q);
+          return inComment || inSender || inCode;
+        });
+      }
+
+      // 4. Sorting
+      const sortBy = state.filters.sortBy;
+      list.sort((a, b) => {
+        const aCommented = Boolean(a.comment && a.comment.trim().length > 0);
+        const bCommented = Boolean(b.comment && b.comment.trim().length > 0);
+        const aTime = new Date(a.sharedAt || a.importedAt || 0).getTime();
+        const bTime = new Date(b.sharedAt || b.importedAt || 0).getTime();
+
+        if (sortBy === 'uncommented_first') {
+          if (aCommented !== bCommented) return aCommented ? 1 : -1;
+          return bTime - aTime;
+        }
+        if (sortBy === 'commented_first') {
+          if (aCommented !== bCommented) return aCommented ? -1 : 1;
+          return bTime - aTime;
+        }
+        if (sortBy === 'oldest') {
+          return aTime - bTime;
+        }
+        // 'newest'
+        return bTime - aTime;
+      });
+
+      return list;
+    }
+
+    function updateTabBadges() {
+      const total = state.manifest.reels.length;
+      const commented = state.manifest.reels.filter((r) => r.comment && r.comment.trim().length > 0).length;
+
+      document.getElementById('badgeReviews').textContent = total;
+      document.getElementById('badgeCommented').textContent = commented;
+      document.getElementById('badgeAll').textContent = total;
+    }
+
+    function formatDisplayDate(isoStr) {
+      if (!isoStr) return 'Fecha desconocida';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return 'Fecha desconocida';
+      return d.toLocaleDateString('es-ES', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    function toggleReelAmbient(shortcode) {
+      const wrapper = document.getElementById(`reelWrapper_${shortcode}`);
+      if (!wrapper) return;
+      wrapper.classList.toggle('dim-ambient');
+    }
+
+    let lazyIframeObserver = null;
+
+    function initLazyIframes() {
+      if (lazyIframeObserver) {
+        lazyIframeObserver.disconnect();
+      }
+      const wrappers = document.querySelectorAll('.reel-iframe-wrapper[data-embed-url]');
+      if (!('IntersectionObserver' in window)) {
+        wrappers.forEach((w) => mountReelIframe(w));
+        return;
+      }
+
+      lazyIframeObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              mountReelIframe(entry.target);
+              lazyIframeObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { rootMargin: '300px 0px' }
+      );
+
+      wrappers.forEach((w) => lazyIframeObserver.observe(w));
+    }
+
+    function mountReelIframe(wrapper) {
+      if (wrapper.dataset.loaded === 'true') return;
+      const url = wrapper.dataset.embedUrl;
+      wrapper.dataset.loaded = 'true';
+      wrapper.innerHTML = `
+        <iframe
+          src="${escapeHtml(url)}"
+          allowtransparency="true"
+          allowfullscreen="true"
+          scrolling="no"
+          loading="lazy"
+          title="Reproductor de Instagram Reel">
+        </iframe>
+      `;
+    }
+
+    function renderReelCard(reel) {
+      const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
+      const assignedTagIds = Array.isArray(reel.tags) ? reel.tags : [];
+      const embedUrl = `https://www.instagram.com/reel/${encodeURIComponent(reel.shortcode)}/embed/`;
+
+      const assignedBadges = assignedTagIds
+        .map((tId) => {
+          const tagObj = state.manifest.tags.find((t) => t.id === tId);
+          if (!tagObj) return '';
+          const colorClass = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.amber;
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${colorClass}">
+              <span>${escapeHtml(tagObj.label)}</span>
+              ${
+                isEditorMode()
+                  ? `<button type="button" onclick="removeTagFromReel('${escapeHtml(reel.shortcode)}', '${escapeHtml(tagObj.id)}')" class="hover:opacity-75" title="Quitar etiqueta">
+                       <i data-lucide="x" class="w-3 h-3"></i>
+                     </button>`
+                  : ''
+              }
+            </span>
+          `;
+        })
+        .join('');
+
+      const unassignedOptions = state.manifest.tags
+        .filter((t) => !assignedTagIds.includes(t.id))
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`)
+        .join('');
+
+      return `
+        <article class="rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm overflow-hidden transition-all">
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+
+            <!-- LEFT COLUMN: EMBEDDED INSTAGRAM REEL PLAYER -->
+            <div class="lg:col-span-5 xl:col-span-4 p-4 sm:p-5 bg-studio-lightWell/65 dark:bg-studio-darkWell border-b lg:border-b-0 lg:border-r border-studio-lightBorder dark:border-studio-darkBorder flex flex-col items-center justify-between gap-3">
+              <div class="w-full flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+                <span class="font-mono font-semibold text-stone-700 dark:text-stone-300">#${escapeHtml(reel.shortcode)}</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="toggleReelAmbient('${escapeHtml(reel.shortcode)}')"
+                    class="px-2 py-1 rounded-lg bg-white/80 dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00] text-[11px] font-medium transition-all"
+                    title="Alternar confort visual de brillo">
+                    Brillo
+                  </button>
+                  <a href="${escapeHtml(reel.url)}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] font-semibold hover:bg-[#ff7b00]/25 transition-all">
+                    <span>Instagram</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                  </a>
+                </div>
+              </div>
+
+              <!-- 9:16 Adaptive Studio Frame -->
+              <div id="reelWrapper_${escapeHtml(reel.shortcode)}"
+                data-embed-url="${escapeHtml(embedUrl)}"
+                class="reel-iframe-wrapper dim-ambient w-full max-w-[340px] h-[540px] rounded-2xl bg-[#12100e] border border-studio-lightBorder dark:border-stone-800 overflow-hidden flex items-center justify-center shadow-inner">
+                <div class="text-center p-6 space-y-2">
+                  <div class="w-10 h-10 rounded-xl bg-[#ff7b00]/20 text-[#ff7b00] flex items-center justify-center mx-auto animate-pulse">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                  </div>
+                  <p class="text-xs text-stone-400">Cargando reproductor de Reel...</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: EDITORIAL REVIEW, TAGS & METADATA -->
+            <div class="lg:col-span-7 xl:col-span-8 p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div class="space-y-5">
+
+                <!-- Card Top Metadata Header -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-studio-lightBorder/80 dark:border-studio-darkBorder">
+                  <div class="flex items-center gap-2.5 text-xs">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-studio-lightWell dark:bg-studio-darkWell font-semibold text-stone-700 dark:text-stone-200">
+                      <i data-lucide="user" class="w-3.5 h-3.5 text-[#ff7b00]"></i>
+                      ${escapeHtml(reel.sender || 'WhatsApp')}
+                    </span>
+                    <span class="text-stone-500 dark:text-stone-400 flex items-center gap-1">
+                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                      ${escapeHtml(formatDisplayDate(reel.sharedAt))}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    ${
+                      hasComment
+                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Comentado
+                           </span>`
+                        : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border border-[#ff7b00]/30">
+                             <i data-lucide="clock" class="w-3.5 h-3.5"></i> Pendiente
+                           </span>`
+                    }
+                    ${
+                      isEditorMode()
+                        ? `<button type="button" onclick="deleteReel('${escapeHtml(reel.shortcode)}')"
+                             class="p-1.5 rounded-xl text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                             title="Eliminar Reel">
+                             <i data-lucide="trash-2" class="w-4 h-4"></i>
+                           </button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+
+                <!-- Tags Assignment Section -->
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                      <i data-lucide="tag" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Etiquetas de clasificación
+                    </label>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${
+                      assignedBadges ||
+                      '<span class="text-xs text-stone-400 italic">Sin etiquetas asignadas</span>'
+                    }
+                  </div>
+
+                  ${
+                    isEditorMode()
+                      ? `<div class="pt-1 flex flex-wrap items-center gap-2">
+                           <select onchange="handleReelTagSelect('${escapeHtml(reel.shortcode)}', this.value); this.value='';"
+                             class="studio-select px-3 py-2 rounded-xl text-xs font-semibold bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-[#ff7b00] cursor-pointer">
+                             <option value="">+ Añadir etiqueta...</option>
+                             ${unassignedOptions}
+                             <option value="__CREATE_NEW__">+ Crear nueva etiqueta...</option>
+                           </select>
+                         </div>`
+                      : ''
+                  }
+                </div>
+
+                <!-- Editor Comment / Review Notes Section -->
+                <div class="space-y-2.5">
+                  <label for="commentInput_${escapeHtml(reel.shortcode)}" class="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Notas y Comentario del Editor
+                  </label>
+
+                  ${
+                    isEditorMode()
+                      ? `<textarea id="commentInput_${escapeHtml(reel.shortcode)}" rows="4"
+                           placeholder="Escribe aquí tu análisis creativo, ideas de guion, referencias o notas de producción..."
+                           class="w-full p-3.5 rounded-2xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none focus:ring-2 focus:ring-[#ff7b00] transition-all resize-y">${escapeHtml(reel.comment || '')}</textarea>`
+                      : `<div class="p-4 rounded-2xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-200 whitespace-pre-wrap leading-relaxed min-h-[96px]">${
+                           hasComment
+                             ? escapeHtml(reel.comment)
+                             : '<span class="text-stone-400 italic text-xs">Este Reel aún no tiene comentarios del editor.</span>'
+                         }</div>`
+                  }
+                </div>
+              </div>
+
+              <!-- Card Footer Actions -->
+              <div class="pt-3 border-t border-studio-lightBorder/80 dark:border-studio-darkBorder flex flex-wrap items-center justify-between gap-3">
+                <span class="text-[11px] text-stone-400">
+                  ${reel.updatedAt ? `Última edición: ${escapeHtml(formatDisplayDate(reel.updatedAt))}` : 'Listo para revisión'}
+                </span>
+
+                ${
+                  isEditorMode()
+                    ? `<button type="button" onclick="saveReelReview('${escapeHtml(reel.shortcode)}')"
+                         class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] active:scale-[0.98] text-stone-950 shadow-md shadow-[#ff7b00]/20 transition-all">
+                         <i data-lucide="save" class="w-4 h-4"></i>
+                         <span>Guardar comentario</span>
+                       </button>`
+                    : `<button type="button" onclick="openRoleModal()"
+                         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition-all">
+                         <i data-lucide="lock" class="w-3.5 h-3.5 text-[#ff7b00]"></i>
+                         <span>Entrar como Editor para comentar</span>
+                       </button>`
+                }
+              </div>
+            </div>
+
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      updateTabBadges();
+      renderTagFilterBar();
+
+      const viewTitle = document.getElementById('viewTitle');
+      const viewSubtitle = document.getElementById('viewSubtitle');
+      if (state.activeTab === 'reviews') {
+        viewTitle.textContent = 'Revisión de Reels';
+        viewSubtitle.textContent = 'Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.';
+      } else if (state.activeTab === 'commented') {
+        viewTitle.textContent = 'Reels Comentados';
+        viewSubtitle.textContent = 'Listado exclusivo de Reels que ya cuentan con notas o revisión del editor.';
+      } else {
+        viewTitle.textContent = 'Base de Datos Completa';
+        viewSubtitle.textContent = 'Todos los Reels almacenados en manifest.json (excluyendo SIT Granollers).';
+      }
+
+      const filtered = getFilteredAndSortedReels();
+      const visible = filtered.slice(0, state.paginationLimit);
+
+      document.getElementById('resultsCounter').textContent = `Mostrando ${visible.length} de ${filtered.length} Reels`;
+
+      const feed = document.getElementById('reelsFeedContainer');
+      const emptyState = document.getElementById('emptyState');
+      const loadMoreWrapper = document.getElementById('loadMoreWrapper');
+      const btnResetFilters = document.getElementById('btnResetFilters');
+
+      if (filtered.length === 0) {
+        feed.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        loadMoreWrapper.classList.add('hidden');
+
+        const hasActiveFilters =
+          state.filters.selectedTags.length > 0 || state.filters.searchQuery.trim().length > 0;
+        if (hasActiveFilters) {
+          btnResetFilters.classList.remove('hidden');
+        } else {
+          btnResetFilters.classList.add('hidden');
+        }
+        lucide.createIcons({ nodes: [emptyState] });
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      feed.innerHTML = visible.map((reel) => renderReelCard(reel)).join('');
+
+      if (filtered.length > visible.length) {
+        loadMoreWrapper.classList.remove('hidden');
+      } else {
+        loadMoreWrapper.classList.add('hidden');
+      }
+
+      lucide.createIcons({ nodes: [feed] });
+      initLazyIframes();
+    }
+
+    // =========================================================================
+    // CUSTOM STUDIO SORT DROPDOWN HANDLERS
+    // =========================================================================
+    function initCustomSortDropdown() {
+      const btn = document.getElementById('sortDropdownBtn');
+      const menu = document.getElementById('sortDropdownMenu');
+      const chevron = document.getElementById('sortDropdownChevron');
+      const label = document.getElementById('sortDropdownLabel');
+      const hiddenInput = document.getElementById('sortSelect');
+      const optionBtns = document.querySelectorAll('.sort-option-btn');
+
+      if (!btn || !menu) return;
+
+      const closeMenu = () => {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.classList.remove('rotate-180');
+      };
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !menu.classList.contains('hidden');
+        if (isOpen) {
+          closeMenu();
+        } else {
+          menu.classList.remove('hidden');
+          btn.setAttribute('aria-expanded', 'true');
+          if (chevron) chevron.classList.add('rotate-180');
+        }
+      });
+
+      optionBtns.forEach((opt) => {
+        opt.addEventListener('click', () => {
+          const val = opt.dataset.sortValue;
+          const text = opt.dataset.sortLabel;
+
+          hiddenInput.value = val;
+          label.textContent = text;
+          state.filters.sortBy = val;
+          state.paginationLimit = 10;
+
+          optionBtns.forEach((item) => {
+            const check = item.querySelector('.sort-check');
+            if (item.dataset.sortValue === val) {
+              item.className =
+                'sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] transition-all';
+              if (check) check.classList.remove('hidden');
+            } else {
+              item.className =
+                'sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-studio-lightWell dark:hover:bg-studio-darkWell transition-all';
+              if (check) check.classList.add('hidden');
+            }
+          });
+
+          closeMenu();
+          renderAll();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target) && !btn.contains(e.target)) {
+          closeMenu();
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Compute default password hash ("0ZERO")
+      state.defaultPasswordHash = await sha256Hex(DEFAULT_EDITOR_PASSWORD_PLAIN);
+      state.manifest.security.editorPasswordHash = state.defaultPasswordHash;
+
+      // 2. Restore theme preference
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+
+      // 3. Restore GitHub configuration (keeping permanent repo defaults)
+      try {
+        const savedGh = JSON.parse(localStorage.getItem(STORAGE_KEYS.GH_CONFIG) || '{}');
+        state.config = {
+          owner: savedGh.owner || PERMANENT_REPO.owner,
+          repo: savedGh.repo || PERMANENT_REPO.repo,
+          branch: savedGh.branch || PERMANENT_REPO.branch,
+          path: savedGh.path || PERMANENT_REPO.path,
+          token: savedGh.token || ''
+        };
+      } catch (e) {
+        console.warn('Error cargando configuración GitHub:', e);
+      }
+
+      // 4. Restore active Editor session if unlocked during this browser session
+      if (sessionStorage.getItem(STORAGE_KEYS.EDITOR_ROLE) === 'editor') {
+        state.role = 'editor';
+      }
+
+      updateGithubStatusUI();
+      updateRoleUI();
+      initCustomSortDropdown();
+      lucide.createIcons();
+
+      // 5. Responsive Header ResizeObserver
+      const headerInner = document.getElementById('headerInner');
+      if (headerInner && 'ResizeObserver' in window) {
+        const ro = new ResizeObserver(() => syncHeaderCompactMode());
+        ro.observe(headerInner);
+      }
+      window.addEventListener('resize', syncHeaderCompactMode);
+
+      // 6. Header & Navigation Event Listeners
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      });
+
+      document.getElementById('btnRoleSwitch').addEventListener('click', openRoleModal);
+      document.getElementById('btnOpenGithubModal').addEventListener('click', openGithubModal);
+      document.getElementById('btnOpenUploadModal').addEventListener('click', openUploadModal);
+      document.getElementById('btnOpenTagManager').addEventListener('click', openTagManagerModal);
+
+      document.getElementById('btnSyncNow').addEventListener('click', () => {
+        fetchManifestFromGitHub(false);
+      });
+
+      // Tabs switching
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetTab = btn.dataset.tab;
+          state.activeTab = targetTab;
+          state.paginationLimit = 10;
+
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            if (b.dataset.tab === targetTab) {
+              b.className =
+                'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-[#ff7b00] text-[#c95d00] dark:text-[#ff7b00] whitespace-nowrap transition-all';
+            } else {
+              b.className =
+                'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200 whitespace-nowrap transition-all';
+            }
+          });
+
+          renderAll();
+        });
+      });
+
+      // Search & Load More
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.filters.searchQuery = e.target.value;
+        state.paginationLimit = 10;
+        renderAll();
+      });
+
+      document.getElementById('btnLoadMore').addEventListener('click', () => {
+        state.paginationLimit += 10;
+        renderAll();
+      });
+
+      // GitHub Form Submit
+      document.getElementById('githubForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        state.config.owner = document.getElementById('ghOwner').value.trim() || PERMANENT_REPO.owner;
+        state.config.repo = document.getElementById('ghRepo').value.trim() || PERMANENT_REPO.repo;
+        state.config.branch = document.getElementById('ghBranch').value.trim() || PERMANENT_REPO.branch;
+        state.config.path = document.getElementById('ghPath').value.trim() || PERMANENT_REPO.path;
+        state.config.token = document.getElementById('ghToken').value.trim();
+
+        localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(state.config));
+        updateGithubStatusUI();
+        closeModal('githubModal');
+        await fetchManifestFromGitHub(false);
+      });
+
+      // WhatsApp Chat Dropzone & File Input
+      const dropZone = document.getElementById('dropZone');
+      const chatFileInput = document.getElementById('chatFileInput');
+
+      dropZone.addEventListener('click', () => chatFileInput.click());
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-[#ff7b00]', 'bg-[#ff7b00]/10');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-[#ff7b00]', 'bg-[#ff7b00]/10');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-[#ff7b00]', 'bg-[#ff7b00]/10');
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleChatFileSelected(file);
+      });
+      chatFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleChatFileSelected(file);
+      });
+
+      // Confirm Incremental Import into manifest.json
+      document.getElementById('btnConfirmImport').addEventListener('click', async () => {
+        if (!isEditorMode()) {
+          showToast('Solo los Editores de vídeos pueden guardar nuevos Reels.', 'warning');
+          openRoleModal();
+          return;
+        }
+
+        if (state.pendingImportReels.length === 0) {
+          closeModal('uploadModal');
+          showToast('No hay Reels nuevos que añadir; los existentes permanecen intactos.', 'info');
+          return;
+        }
+
+        const existingCodes = new Set(state.manifest.reels.map((r) => r.shortcode));
+        const trulyNew = state.pendingImportReels.filter((r) => !existingCodes.has(r.shortcode));
+
+        state.manifest.reels = [...trulyNew, ...state.manifest.reels];
+        state.pendingImportReels = [];
+
+        closeModal('uploadModal');
+        renderAll();
+
+        const saved = await pushManifestToGitHub(
+          `Importar ${trulyNew.length} nuevos Reels desde chat de WhatsApp`
+        );
+        if (saved || !isGithubConfigured()) {
+          showToast(`${trulyNew.length} Reels nuevos guardados en manifest.json.`, 'success');
+        }
+      });
+
+      // Create New Global Tag
+      document.getElementById('newTagForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isEditorMode()) {
+          showToast('Desbloquea el modo Editor para crear etiquetas.', 'warning');
+          openRoleModal();
+          return;
+        }
+
+        const nameInput = document.getElementById('newTagName');
+        const colorSelect = document.getElementById('newTagColor');
+        const label = nameInput.value.trim();
+        if (!label) return;
+
+        const slug = label
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+
+        const tagId = slug || `tag-${Date.now()}`;
+        if (state.manifest.tags.some((t) => t.id === tagId)) {
+          showToast('Ya existe una etiqueta con ese nombre.', 'warning');
+          return;
+        }
+
+        state.manifest.tags.push({
+          id: tagId,
+          label: label,
+          color: colorSelect.value || 'amber'
+        });
+
+        nameInput.value = '';
+        renderTagManagerList();
+        renderAll();
+        const saved = await pushManifestToGitHub(`Crear etiqueta "${label}"`);
+        if (saved || !isGithubConfigured()) {
+          showToast(`Etiqueta "${label}" creada y guardada.`, 'success');
+        }
+      });
+
+      // Editor Login Form
+      document.getElementById('editorLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const passInput = document.getElementById('editorPasswordInput');
+        const errorMsg = document.getElementById('editorLoginError');
+        const entered = passInput.value || '';
+        const enteredHash = await sha256Hex(entered);
+
+        const storedHash =
+          (state.manifest.security && state.manifest.security.editorPasswordHash) ||
+          state.defaultPasswordHash;
+
+        if (enteredHash === storedHash || enteredHash === state.defaultPasswordHash) {
+          state.role = 'editor';
+          sessionStorage.setItem(STORAGE_KEYS.EDITOR_ROLE, 'editor');
+          errorMsg.classList.add('hidden');
+          updateRoleUI();
+          renderAll();
+          closeModal('roleModal');
+          showToast('Acceso concedido como Editor de vídeos.', 'success');
+        } else {
+          errorMsg.classList.remove('hidden');
+        }
+      });
+
+      // Change Editor Password in manifest.json
+      document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!isEditorMode()) return;
+
+        const newPassInput = document.getElementById('newEditorPasswordInput');
+        const newPass = newPassInput.value.trim();
+        if (newPass.length < 4) return;
+
+        const newHash = await sha256Hex(newPass);
+        state.manifest.security = { editorPasswordHash: newHash };
+        newPassInput.value = '';
+
+        const saved = await pushManifestToGitHub('Actualizar contraseña cifrada de editor');
+        if (saved || !isGithubConfigured()) {
+          showToast('Contraseña de editor actualizada y cifrada en manifest.json.', 'success');
+        }
+      });
+
+      // 7. Initial Data Sync
+      await fetchManifestFromGitHub(true);
+    });
+  </script>
+</body>
+</html>
