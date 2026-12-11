@@ -25,6 +25,7 @@
       };
     })();
   </script>
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -339,7 +340,7 @@
     <div class="flex items-center justify-between mb-4">
       <div>
         <h2 id="viewTitle" class="text-lg font-extrabold tracking-tight text-stone-900 dark:text-white">Revisión de Reels</h2>
-        <p id="viewSubtitle" class="text-xs text-stone-500 dark:text-stone-400">Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.</p>
+        <p id="viewSubtitle" class="text-xs text-stone-500 dark:text-stone-400">Visualiza cada Reel, añade etiquetas y guarda tus notas al instante.</p>
       </div>
       <div id="resultsCounter" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-stone-200/75 dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-300 tabular-nums">
         Mostrando 0 Reels
@@ -942,7 +943,7 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
-      }, 4200);
+      }, 3600);
     }
 
     function showConfirmDialog(title, message, confirmLabel = 'Eliminar') {
@@ -992,8 +993,12 @@
     }
 
     // =========================================================================
-    // GITHUB REST API PERSISTENCE LAYER (READ & WRITE manifest.json)
+    // GITHUB REST API PERSISTENCE + COALESCING BACKGROUND COMMIT QUEUE
     // =========================================================================
+    let pendingSyncCommits = [];
+    let syncQueueTimer = null;
+    let isQueueFlushing = false;
+
     function isGithubConfigured() {
       return Boolean(state.config.owner && state.config.repo && state.config.token);
     }
@@ -1014,10 +1019,16 @@
       const dot = document.getElementById('ghStatusDot');
       const text = document.getElementById('ghStatusText');
       const banner = document.getElementById('setupBanner');
+      if (!dot || !text || !banner) return;
 
       if (isGithubConfigured()) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-        text.textContent = 'Conectado';
+        if (pendingSyncCommits.length > 0 || isQueueFlushing) {
+          dot.className = 'w-2 h-2 rounded-full bg-[#ff7b00] animate-ping shrink-0';
+          text.textContent = 'Guardando...';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+          text.textContent = 'Conectado';
+        }
         banner.classList.add('hidden');
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-[#ff7b00] animate-pulse shrink-0';
@@ -1025,6 +1036,50 @@
         banner.classList.remove('hidden');
       }
       syncHeaderCompactMode();
+    }
+
+    function queueGithubSync(commitMessage = 'Actualizar manifest.json') {
+      state.manifest.lastUpdated = new Date().toISOString();
+      if (!state.manifest.security) {
+        state.manifest.security = { editorPasswordHash: state.defaultPasswordHash };
+      }
+      saveToLocalCache();
+
+      if (!isGithubConfigured()) {
+        return;
+      }
+
+      pendingSyncCommits.push(commitMessage);
+      updateGithubStatusUI();
+
+      if (syncQueueTimer) clearTimeout(syncQueueTimer);
+      syncQueueTimer = setTimeout(() => {
+        flushGithubSyncQueue();
+      }, 900);
+    }
+
+    async function flushGithubSyncQueue() {
+      if (isQueueFlushing || pendingSyncCommits.length === 0 || !isGithubConfigured()) return;
+
+      isQueueFlushing = true;
+      updateGithubStatusUI();
+
+      const batchMessages = [...pendingSyncCommits];
+      pendingSyncCommits = [];
+      const summaryMessage =
+        batchMessages.length === 1
+          ? batchMessages[0]
+          : `Actualizar ${batchMessages.length} cambios en Reels`;
+
+      try {
+        await pushManifestToGitHub(summaryMessage);
+      } finally {
+        isQueueFlushing = false;
+        updateGithubStatusUI();
+        if (pendingSyncCommits.length > 0) {
+          flushGithubSyncQueue();
+        }
+      }
     }
 
     function ensureDefaultTags() {
@@ -1527,7 +1582,6 @@
     // AUTOMATIC REEL METRICS DETECTION (LIKES & VIEWS - ZERO USER INPUT)
     // =========================================================================
     const detectingShortcodes = new Set();
-    let metricsSaveTimer = null;
     const METRICS_COOLDOWN_KEY = 'reelcurator_metrics_cooldown_v1';
 
     function getProviderCooldownUntil() {
@@ -1538,7 +1592,7 @@
       }
     }
 
-    function setProviderCooldown(minutes = 15) {
+    function setProviderCooldown(minutes = 30) {
       try {
         localStorage.setItem(METRICS_COOLDOWN_KEY, String(Date.now() + minutes * 60 * 1000));
       } catch (_) {
@@ -1553,7 +1607,6 @@
       const str = String(rawStr ?? '').replace(/[\u00A0\u202F]/g, ' ').trim().toLowerCase();
       if (!str) return null;
 
-      // Handle abbreviated units: "14.5K", "14,5 mil", "1.2M", "1,2 mill"
       const suffixMatch = str.match(/^([\d.,\s]+)\s*(?:de\s+)?(k|mil|m|mill|millones?)\b/i);
       if (suffixMatch) {
         let numPart = suffixMatch[1].replace(/\s+/g, '').trim();
@@ -1573,7 +1626,6 @@
         return Math.round(normalized * multiplier);
       }
 
-      // Plain integer with optional thousands separators ("2,210", "2.210" or "2 210")
       const digitsOnly = str.replace(/[^\d]/g, '');
       if (!digitsOnly) return null;
       const parsed = parseInt(digitsOnly, 10);
@@ -1591,7 +1643,6 @@
       let likes = null;
       let views = null;
 
-      // 1. Check embedded JSON counters if present
       const jsonLikePatterns = [
         /"edge_media_preview_like"\s*:\s*\{\s*"count"\s*:\s*(\d+)/,
         /"edge_liked_by"\s*:\s*\{\s*"count"\s*:\s*(\d+)/,
@@ -1626,7 +1677,6 @@
         }
       }
 
-      // 2. Match OpenGraph & rendered UI strings ("2,210 likes", "2 210 Me gusta", "54.2K views", "48 mil reproducciones")
       if (likes === null) {
         const likeMatch = normalizedText.match(/([\d.,]+(?:\s+\d{3})*(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:me\s*gusta|likes?)\b/i);
         if (likeMatch) {
@@ -1663,7 +1713,6 @@
       let likes = null;
       let views = null;
 
-      // CORS-native Jina Reader (renders page text to capture plays/views & likes)
       try {
         const jinaRes = await fetchWithTimeout(
           `https://r.jina.ai/${reelUrl}`,
@@ -1671,7 +1720,6 @@
           8500
         );
         if (!jinaRes.ok) {
-          // Pause external lookups for 30 minutes on any HTTP rate-limit or block
           setProviderCooldown(30);
         } else {
           const pageText = await jinaRes.text();
@@ -1682,22 +1730,10 @@
           }
         }
       } catch (_) {
-        // Pause external lookups on network/CORS failure to keep console clean
         setProviderCooldown(30);
       }
 
       return { likes, views };
-    }
-
-    function scheduleDebouncedMetricsPersist() {
-      if (metricsSaveTimer) clearTimeout(metricsSaveTimer);
-      metricsSaveTimer = setTimeout(async () => {
-        if (isEditorMode() && isGithubConfigured()) {
-          await pushManifestToGitHub('Actualizar métricas detectadas de Reels');
-        } else {
-          saveToLocalCache();
-        }
-      }, 2500);
     }
 
     async function autoDetectMetricsForReel(reel) {
@@ -1737,7 +1773,11 @@
         }
 
         if (updated) {
-          scheduleDebouncedMetricsPersist();
+          if (isEditorMode() && isGithubConfigured()) {
+            queueGithubSync('Actualizar métricas detectadas de Reels');
+          } else {
+            saveToLocalCache();
+          }
         }
       } finally {
         detectingShortcodes.delete(reel.shortcode);
@@ -1771,12 +1811,108 @@
     }
 
     // =========================================================================
-    // REEL COMMENTS, TAGS & SOFT-DELETE / ARCHIVE ACTIONS (EDITOR ONLY)
+    // REEL COMMENTS, TAGS & SOFT-DELETE (FAST OPTIMISTIC IN-PLACE UPDATES)
     // =========================================================================
-    async function saveReelReview(shortcode) {
+    function buildReelTagsAndStatusHtml(reel) {
+      const editorActive = isEditorMode();
+      const isDeletedView = state.activeTab === 'deleted';
+      const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
+      const assignedTagIds = Array.isArray(reel.tags) ? reel.tags : [];
+      const availableTags = state.manifest.tags.filter((t) => !assignedTagIds.includes(t.id));
+
+      const assignedBadgesHtml = assignedTagIds
+        .map((tId) => {
+          const tagObj = state.manifest.tags.find((t) => t.id === tId);
+          if (!tagObj) return '';
+          const colorCls = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.indigo;
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${colorCls}">
+              <span>${escapeHtml(tagObj.label)}</span>
+              ${
+                editorActive && !isDeletedView
+                  ? `<button type="button" onclick="removeTagFromReel('${reel.shortcode}', '${tagObj.id}')" class="hover:opacity-70 transition-opacity" title="Quitar etiqueta">
+                      <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>`
+                  : ''
+              }
+            </span>
+          `;
+        })
+        .join('');
+
+      const tagSelectHtml =
+        editorActive && !isDeletedView
+          ? `
+            <select onchange="handleReelTagSelect('${reel.shortcode}', this)"
+              class="studio-select px-3 py-1.5 rounded-xl text-xs font-semibold bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-200 focus:ring-2 focus:ring-[#ff7b00] focus:outline-none cursor-pointer">
+              <option value="">+ Añadir etiqueta...</option>
+              ${availableTags
+                .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`)
+                .join('')}
+            </select>
+          `
+          : '';
+
+      const statusPillHtml = isDeletedView
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+            <i data-lucide="archive-x" class="w-3.5 h-3.5"></i> Eliminado
+          </span>`
+        : hasComment
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Comentado
+          </span>`
+        : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border border-[#ff7b00]/30">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Pendiente
+          </span>`;
+
+      return {
+        tagsAreaHtml: `${
+          assignedBadgesHtml ||
+          `<span class="text-xs text-stone-400 italic">Sin etiquetas asignadas</span>`
+        }${tagSelectHtml}`,
+        statusPillHtml
+      };
+    }
+
+    function updateReelCardInPlace(shortcode) {
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      const cardEl = document.getElementById(`reelCard_${shortcode}`);
+      if (!cardEl) {
+        renderAll();
+        return;
+      }
+
+      const { tagsAreaHtml, statusPillHtml } = buildReelTagsAndStatusHtml(reel);
+
+      const statusContainer = document.getElementById(`statusSlot_${shortcode}`);
+      if (statusContainer) statusContainer.innerHTML = statusPillHtml;
+
+      const tagsContainer = document.getElementById(`tagsSlot_${shortcode}`);
+      if (tagsContainer) tagsContainer.innerHTML = tagsAreaHtml;
+
+      const updatedAtEl = document.getElementById(`updatedSlot_${shortcode}`);
+      if (updatedAtEl && reel.updatedAt) {
+        updatedAtEl.textContent = `Actualizado: ${formatDisplayDate(reel.updatedAt)}`;
+      }
+
+      lucide.createIcons({ nodes: [cardEl] });
+    }
+
+    function handleCommentKeydown(event, shortcode) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        saveReelReview(shortcode, false);
+      }
+    }
+
+    function saveReelReview(shortcode, isAutoBlur = false) {
       if (!isEditorMode()) {
-        showToast('Modo Invitado: inicia sesión como Editor de vídeos para guardar cambios.', 'warning');
-        openRoleModal();
+        if (!isAutoBlur) {
+          showToast('Modo Invitado: inicia sesión como Editor de vídeos para guardar cambios.', 'warning');
+          openRoleModal();
+        }
         return;
       }
 
@@ -1784,37 +1920,39 @@
       if (!reel) return;
 
       const textarea = document.getElementById(`comment_${shortcode}`);
-      const saveBtn = document.getElementById(`saveBtn_${shortcode}`);
       const newComment = textarea ? textarea.value.trim() : '';
+
+      if (isAutoBlur && newComment === (reel.comment || '')) {
+        return;
+      }
 
       reel.comment = newComment;
       reel.reviewed = Boolean(newComment || (reel.tags && reel.tags.length > 0));
       reel.updatedAt = new Date().toISOString();
 
-      if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Guardando...</span>`;
-        lucide.createIcons({ nodes: [saveBtn] });
-      }
+      updateReelCardInPlace(shortcode);
+      updateTabBadges();
 
-      const synced = await pushManifestToGitHub(`Actualizar nota en Reel ${shortcode}`);
-      renderAll();
-      if (synced) {
-        showToast('Comentario guardado en manifest.json.', 'success');
-      } else if (!isGithubConfigured()) {
-        showToast('Guardado localmente. Configura tu PAT de GitHub para persistir en la nube.', 'warning');
+      queueGithubSync(`Actualizar nota en Reel ${shortcode}`);
+
+      if (!isAutoBlur) {
+        if (isGithubConfigured()) {
+          showToast('Nota guardada al instante.', 'success');
+        } else {
+          showToast('Guardado localmente. Configura tu PAT de GitHub para subir a la nube.', 'warning');
+        }
       }
     }
 
-    async function handleReelTagSelect(shortcode, selectEl) {
+    function handleReelTagSelect(shortcode, selectEl) {
       if (!selectEl) return;
       const tagId = selectEl.value;
       selectEl.value = '';
       if (!tagId) return;
-      await addTagToReel(shortcode, tagId);
+      addTagToReel(shortcode, tagId);
     }
 
-    async function addTagToReel(shortcode, tagId) {
+    function addTagToReel(shortcode, tagId) {
       if (!isEditorMode()) {
         showToast('Modo Invitado: inicia sesión como Editor de vídeos para asignar etiquetas.', 'warning');
         openRoleModal();
@@ -1829,13 +1967,21 @@
         reel.tags.push(tagId);
         reel.reviewed = true;
         reel.updatedAt = new Date().toISOString();
-        renderAll();
-        const synced = await pushManifestToGitHub(`Etiquetar Reel ${shortcode}`);
-        if (synced) showToast('Etiqueta añadida y guardada.', 'success');
+
+        if (state.filters.selectedTags.length > 0) {
+          renderAll();
+        } else {
+          updateReelCardInPlace(shortcode);
+          updateTabBadges();
+          renderTagFilterBar();
+        }
+
+        queueGithubSync(`Etiquetar Reel ${shortcode}`);
+        showToast('Etiqueta añadida.', 'success');
       }
     }
 
-    async function removeTagFromReel(shortcode, tagId) {
+    function removeTagFromReel(shortcode, tagId) {
       if (!isEditorMode()) {
         showToast('Modo Invitado: inicia sesión como Editor de vídeos para quitar etiquetas.', 'warning');
         openRoleModal();
@@ -1848,10 +1994,17 @@
       reel.tags = reel.tags.filter((id) => id !== tagId);
       reel.reviewed = Boolean((reel.comment && reel.comment.trim()) || reel.tags.length > 0);
       reel.updatedAt = new Date().toISOString();
-      renderAll();
 
-      const synced = await pushManifestToGitHub(`Quitar etiqueta en Reel ${shortcode}`);
-      if (synced) showToast('Etiqueta eliminada.', 'info');
+      if (state.filters.selectedTags.length > 0) {
+        renderAll();
+      } else {
+        updateReelCardInPlace(shortcode);
+        updateTabBadges();
+        renderTagFilterBar();
+      }
+
+      queueGithubSync(`Quitar etiqueta en Reel ${shortcode}`);
+      showToast('Etiqueta eliminada.', 'info');
     }
 
     async function deleteReel(shortcode) {
@@ -1875,11 +2028,11 @@
       reel.deletedAt = new Date().toISOString();
       renderAll();
 
-      const synced = await pushManifestToGitHub(`Archivar Reel eliminado ${shortcode}`);
-      if (synced) showToast('Reel movido a la pestaña Eliminados.', 'info');
+      queueGithubSync(`Archivar Reel eliminado ${shortcode}`);
+      showToast('Reel movido a la pestaña Eliminados.', 'info');
     }
 
-    async function restoreReel(shortcode) {
+    function restoreReel(shortcode) {
       if (!isEditorMode()) {
         showToast('Modo Invitado: inicia sesión como Editor de vídeos para restaurar Reels.', 'warning');
         openRoleModal();
@@ -1894,8 +2047,8 @@
       reel.updatedAt = new Date().toISOString();
       renderAll();
 
-      const synced = await pushManifestToGitHub(`Restaurar Reel ${shortcode}`);
-      if (synced) showToast('Reel restaurado a las pestañas principales.', 'success');
+      queueGithubSync(`Restaurar Reel ${shortcode}`);
+      showToast('Reel restaurado a las pestañas principales.', 'success');
     }
 
     async function purgeDeletedReel(shortcode) {
@@ -1915,8 +2068,8 @@
       state.manifest.reels = state.manifest.reels.filter((r) => r.shortcode !== shortcode);
       renderAll();
 
-      const synced = await pushManifestToGitHub(`Purgar Reel ${shortcode}`);
-      if (synced) showToast('Reel eliminado definitivamente de manifest.json.', 'info');
+      queueGithubSync(`Purgar Reel ${shortcode}`);
+      showToast('Reel eliminado definitivamente de manifest.json.', 'info');
     }
 
     // =========================================================================
@@ -1967,7 +2120,7 @@
       lucide.createIcons({ nodes: [listEl] });
     }
 
-    async function deleteGlobalTag(tagId) {
+    function deleteGlobalTag(tagId) {
       if (!isEditorMode()) return;
 
       state.manifest.tags = state.manifest.tags.filter((t) => t.id !== tagId);
@@ -1980,7 +2133,7 @@
 
       renderTagManagerList();
       renderAll();
-      await pushManifestToGitHub(`Eliminar etiqueta ${tagId}`);
+      queueGithubSync(`Eliminar etiqueta ${tagId}`);
       showToast('Etiqueta eliminada.', 'info');
     }
 
@@ -2057,7 +2210,6 @@
     function getFilteredAndSortedReels() {
       let list = [...state.manifest.reels];
 
-      // 1. Tab scope isolation (Deleted Reels strictly excluded from main tabs)
       if (state.activeTab === 'deleted') {
         list = list.filter((r) => Boolean(r.deleted));
       } else {
@@ -2067,7 +2219,6 @@
         }
       }
 
-      // 2. Tag filter
       if (state.filters.selectedTags.length > 0) {
         list = list.filter((r) => {
           const rTags = Array.isArray(r.tags) ? r.tags : [];
@@ -2075,7 +2226,6 @@
         });
       }
 
-      // 3. Search query filter
       const q = state.filters.searchQuery.trim().toLowerCase();
       if (q) {
         list = list.filter((r) => {
@@ -2086,7 +2236,6 @@
         });
       }
 
-      // 4. Sorting logic
       const sortBy = state.filters.sortBy;
       list.sort((a, b) => {
         const aHasComment = Boolean(a.comment && a.comment.trim().length > 0);
@@ -2173,7 +2322,7 @@
 
       if (state.activeTab === 'reviews') {
         viewTitle.textContent = 'Revisión de Reels';
-        viewSubtitle.textContent = 'Visualiza cada Reel, añade etiquetas y guarda tus notas directamente en manifest.json.';
+        viewSubtitle.textContent = 'Visualiza cada Reel, añade etiquetas y guarda tus notas al instante (Ctrl+Enter o al salir del cuadro).';
       } else if (state.activeTab === 'commented') {
         viewTitle.textContent = 'Reels Comentados';
         viewSubtitle.textContent = 'Listado exclusivo de Reels que ya cuentan con notas del editor.';
@@ -2230,54 +2379,7 @@
 
       feedContainer.innerHTML = visibleReels
         .map((reel) => {
-          const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
-          const assignedTagIds = Array.isArray(reel.tags) ? reel.tags : [];
-          const availableTags = state.manifest.tags.filter((t) => !assignedTagIds.includes(t.id));
-
-          const assignedBadgesHtml = assignedTagIds
-            .map((tId) => {
-              const tagObj = state.manifest.tags.find((t) => t.id === tId);
-              if (!tagObj) return '';
-              const colorCls = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.indigo;
-              return `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${colorCls}">
-                  <span>${escapeHtml(tagObj.label)}</span>
-                  ${
-                    editorActive && !isDeletedView
-                      ? `<button type="button" onclick="removeTagFromReel('${reel.shortcode}', '${tagObj.id}')" class="hover:opacity-70 transition-opacity" title="Quitar etiqueta">
-                          <i data-lucide="x" class="w-3 h-3"></i>
-                        </button>`
-                      : ''
-                  }
-                </span>
-              `;
-            })
-            .join('');
-
-          const tagSelectHtml =
-            editorActive && !isDeletedView
-              ? `
-                <select onchange="handleReelTagSelect('${reel.shortcode}', this)"
-                  class="studio-select px-3 py-1.5 rounded-xl text-xs font-semibold bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-200 focus:ring-2 focus:ring-[#ff7b00] focus:outline-none cursor-pointer">
-                  <option value="">+ Añadir etiqueta...</option>
-                  ${availableTags
-                    .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`)
-                    .join('')}
-                </select>
-              `
-              : '';
-
-          const statusPill = isDeletedView
-            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
-                <i data-lucide="archive-x" class="w-3.5 h-3.5"></i> Eliminado
-              </span>`
-            : hasComment
-            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Comentado
-              </span>`
-            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border border-[#ff7b00]/30">
-                <i data-lucide="clock" class="w-3.5 h-3.5"></i> Pendiente
-              </span>`;
+          const { tagsAreaHtml, statusPillHtml } = buildReelTagsAndStatusHtml(reel);
 
           const likesDisplay =
             reel.likes !== null && reel.likes !== undefined
@@ -2314,11 +2416,14 @@
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   <span>Eliminar</span>
                 </button>
-                <button id="saveBtn_${reel.shortcode}" type="button" onclick="saveReelReview('${reel.shortcode}')"
-                  class="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-sm transition-all flex items-center gap-1.5">
-                  <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                  <span>Guardar comentario</span>
-                </button>
+                <div class="flex items-center gap-2.5">
+                  <span class="hidden sm:inline text-[11px] text-stone-400">Autoguardado activo</span>
+                  <button id="saveBtn_${reel.shortcode}" type="button" onclick="saveReelReview('${reel.shortcode}', false)"
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-sm transition-all flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Guardar comentario</span>
+                  </button>
+                </div>
               </div>
             `
             : `
@@ -2334,7 +2439,7 @@
             `;
 
           return `
-            <article class="rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm overflow-hidden transition-all hover:border-[#ff7b00]/45">
+            <article id="reelCard_${escapeHtml(reel.shortcode)}" class="rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm overflow-hidden transition-all hover:border-[#ff7b00]/45">
               <div class="grid grid-cols-1 lg:grid-cols-12">
 
                 <!-- LEFT COLUMN: ENLARGED INLINE INSTAGRAM REEL PLAYER -->
@@ -2395,7 +2500,7 @@
                         </div>
                       </div>
 
-                      ${statusPill}
+                      <div id="statusSlot_${escapeHtml(reel.shortcode)}">${statusPillHtml}</div>
                     </div>
 
                     <!-- Tags Section -->
@@ -2403,12 +2508,8 @@
                       <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                         Etiquetas de clasificación
                       </label>
-                      <div class="flex flex-wrap items-center gap-2">
-                        ${
-                          assignedBadgesHtml ||
-                          `<span class="text-xs text-stone-400 italic">Sin etiquetas asignadas</span>`
-                        }
-                        ${tagSelectHtml}
+                      <div id="tagsSlot_${escapeHtml(reel.shortcode)}" class="flex flex-wrap items-center gap-2">
+                        ${tagsAreaHtml}
                       </div>
                     </div>
 
@@ -2418,16 +2519,16 @@
                         <label for="comment_${reel.shortcode}" class="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                           Notas y Análisis del Editor
                         </label>
-                        ${
-                          reel.updatedAt
-                            ? `<span class="text-[11px] text-stone-400">Actualizado: ${formatDisplayDate(reel.updatedAt)}</span>`
-                            : ''
-                        }
+                        <span id="updatedSlot_${escapeHtml(reel.shortcode)}" class="text-[11px] text-stone-400">
+                          ${reel.updatedAt ? `Actualizado: ${formatDisplayDate(reel.updatedAt)}` : ''}
+                        </span>
                       </div>
                       <textarea
                         id="comment_${reel.shortcode}"
                         rows="6"
                         ${!editorActive || isDeletedView ? 'readonly' : ''}
+                        onblur="saveReelReview('${reel.shortcode}', true)"
+                        onkeydown="handleCommentKeydown(event, '${reel.shortcode}')"
                         placeholder="${
                           editorActive && !isDeletedView
                             ? 'Escribe aquí ideas de guion, ritmo, edición, ganchos visuales o referencias...'
@@ -2737,7 +2838,7 @@
       });
 
       // 12. New Tag Form
-      document.getElementById('newTagForm')?.addEventListener('submit', async (e) => {
+      document.getElementById('newTagForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
         if (!isEditorMode()) return;
 
@@ -2768,8 +2869,8 @@
         nameInput.value = '';
         renderTagManagerList();
         renderAll();
-        await pushManifestToGitHub(`Crear etiqueta "${label}"`);
-        showToast(`Etiqueta "${label}" creada y guardada.`, 'success');
+        queueGithubSync(`Crear etiqueta "${label}"`);
+        showToast(`Etiqueta "${label}" creada.`, 'success');
       });
 
       // 13. Editor Role Login & Password Change Forms
@@ -2810,15 +2911,18 @@
         state.manifest.security.editorPasswordHash = newHash;
 
         newPassInput.value = '';
-        const synced = await pushManifestToGitHub('Actualizar contraseña cifrada de editor');
-        if (synced) {
-          showToast('Contraseña de editor actualizada y cifrada en manifest.json.', 'success');
-        } else {
-          showToast('Contraseña actualizada localmente.', 'warning');
+        queueGithubSync('Actualizar contraseña cifrada de editor');
+        showToast('Contraseña de editor actualizada y cifrada.', 'success');
+      });
+
+      // 14. Flush pending background commits before closing tab if needed
+      window.addEventListener('beforeunload', () => {
+        if (pendingSyncCommits.length > 0 && isGithubConfigured()) {
+          flushGithubSyncQueue();
         }
       });
 
-      // 14. Initial sync from GitHub / public manifest
+      // 15. Initial sync from GitHub / public manifest
       await fetchManifestFromGitHub(true);
     });
   </script>
