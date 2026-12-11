@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T11:32:53.385Z",
+  "lastUpdated": "2026-12-11T11:32:57.773Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -27,8 +27,9 @@
       "comment": "",
       "reviewed": false,
       "tags": [],
-      "deleted": false,
-      "updatedAt": "2026-12-11T11:32:53.379Z"
+      "deleted": true,
+      "updatedAt": "2026-12-11T11:32:57.762Z",
+      "deletedAt": "2026-12-11T11:32:57.762Z"
     },
     {
       "id": "reel_DSdLduliBAY",
