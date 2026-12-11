@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:08:36.889Z",
+  "lastUpdated": "2026-12-11T13:08:46.181Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -14,6 +14,11 @@
       "id": "necesita-desarrollo",
       "label": "Necesita ser desarrollado",
       "color": "amber"
+    },
+    {
+      "id": "top-of-funnel",
+      "label": "Top of Funnel",
+      "color": "indigo"
     }
   ],
   "reels": [
@@ -1798,10 +1803,12 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "Top of funnel, se puede replicar de alguna manera con una unidad exterior y un destornillador por ejemplo",
       "reviewed": true,
-      "tags": [],
+      "tags": [
+        "top-of-funnel"
+      ],
       "metricsCheckedAt": "2026-12-11T12:15:08.269Z",
       "likes": 945000,
-      "updatedAt": "2026-12-11T13:08:35.971Z"
+      "updatedAt": "2026-12-11T13:08:45.260Z"
     },
     {
       "id": "reel_Dgpknrtp3Ab",
