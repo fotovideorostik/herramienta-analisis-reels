@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ReelCurator Studio — Gestión y Revisión de Reels</title>
+  <title>Herramienta de análisis de Reels</title>
+
+  <!-- Stylized Notepad Tab Icon (Favicon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff9633'/%3E%3Cstop offset='100%25' stop-color='%23e06800'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='10' y='8' width='40' height='50' rx='9' fill='%23151311' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M18 4v8M26 4v8M34 4v8M42 4v8' stroke='%23ff9633' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M19 23h22M19 32h18M19 41h12' stroke='%23f7f5f2' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M36 46l12-12 5 5-12 12-6 1z' fill='%23ff7b00'/%3E%3C/svg%3E" />
   
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,12 +24,27 @@
             sans: ['Inter', 'system-ui', 'sans-serif'],
           },
           colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
+            accent: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#ff9633',
+              500: '#ff7b00',
+              600: '#e06800',
+              700: '#b85000',
+              800: '#923f04',
+              900: '#78350a',
+            },
+            studio: {
+              lightBg: '#f7f5f2',
+              lightCard: '#ffffff',
+              lightWell: '#efeae3',
+              lightBorder: '#e4ddd3',
+              darkBg: '#0c0b0a',
+              darkCard: '#151311',
+              darkWell: '#090807',
+              darkBorder: '#292522',
             }
           }
         }
@@ -47,102 +65,119 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
+      background: rgba(255, 123, 0, 0.28);
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.5);
+      background: rgba(255, 123, 0, 0.55);
     }
-    /* Smooth iframe container styling */
+
+    /* Adaptive Instagram Reel Studio Frame */
+    .reel-iframe-wrapper {
+      position: relative;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
     .reel-iframe-wrapper iframe {
       border: 0 !important;
       border-radius: 0.75rem;
       width: 100%;
       height: 100%;
-      background: #09090b;
+      background: #12100e;
+      color-scheme: dark;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+    /* Subtle ambient brightness comfort in dark mode without distorting video colors */
+    html.dark .reel-iframe-wrapper.dim-ambient iframe {
+      filter: brightness(0.92) contrast(1.03);
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+<body class="bg-studio-lightBg text-stone-900 dark:bg-studio-darkBg dark:text-stone-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200 selection:bg-[#ff7b00]/25 selection:text-[#ff7b00]">
 
   <!-- TOP NAVIGATION BAR -->
-  <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-950/85 border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-[#0c0b0a]/85 border-b border-studio-lightBorder dark:border-studio-darkBorder">
+    <div id="headerInner" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 gap-3">
         
         <!-- Brand Logo -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20 shrink-0">
-            <i data-lucide="clapperboard" class="w-5 h-5"></i>
+        <div id="headerBrand" class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ff7b00] via-[#ff922b] to-[#d95d00] flex items-center justify-center text-stone-950 shadow-lg shadow-[#ff7b00]/25 shrink-0">
+            <i data-lucide="notebook-pen" class="w-5 h-5 stroke-[2.25]"></i>
           </div>
-          <div class="truncate">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">ReelCurator <span class="text-indigo-500">Studio</span></h1>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Archivo persistente en GitHub • Filtro Sid Cranoyers activo</p>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight truncate">Herramienta de análisis de <span class="text-[#ff7b00]">Reels</span></h1>
+              <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border border-[#ff7b00]/30 shrink-0">
+                GitHub Pages
+              </span>
+            </div>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400 hidden sm:block truncate">fotovideorostik/herramienta-analisis-reels • Filtro Sid Cranoyers activo</p>
           </div>
         </div>
 
-        <!-- Global Action Controls -->
-        <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Global Action Controls (Single-line resilient: collapses to single word or icon only) -->
+        <div id="headerActions" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           
-          <!-- Role Switcher Pill (Invitado vs Editor de Vídeos) -->
+          <!-- Role Switcher Pill (Invitado vs Editor) -->
           <button id="btnRoleSwitch" type="button"
-            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30"
+            class="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-[#ff7b00]/15 hover:bg-[#ff7b00]/25 text-[#c95d00] dark:text-[#ff9633] border-[#ff7b00]/35"
             title="Cambiar entre modo Invitado y Editor de vídeos">
-            <i data-lucide="lock" id="roleIcon" class="w-3.5 h-3.5"></i>
-            <span id="roleBadgeText">Invitado</span>
+            <i data-lucide="lock" id="roleIcon" class="w-4 h-4 shrink-0"></i>
+            <span id="roleBadgeText" class="btn-label hidden sm:inline">Invitado</span>
           </button>
 
           <!-- GitHub Connection Status Pill -->
           <button id="btnOpenGithubModal" type="button"
-            class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border transition-all bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800"
+            class="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-stone-100 hover:bg-stone-200 dark:bg-studio-darkCard dark:hover:bg-stone-800 border-studio-lightBorder dark:border-studio-darkBorder"
             title="Configurar conexión con GitHub y manifest.json">
-            <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-            <i data-lucide="github" class="w-4 h-4"></i>
-            <span id="ghStatusText" class="hidden md:inline">Modo Local (Sin GitHub)</span>
+            <span id="ghStatusDot" class="w-2 h-2 rounded-full bg-[#ff7b00] animate-pulse shrink-0"></span>
+            <i data-lucide="github" class="w-4 h-4 shrink-0"></i>
+            <span id="ghStatusText" class="btn-label hidden md:inline">GitHub</span>
           </button>
 
           <!-- Manual Sync Button -->
           <button id="btnSyncNow" type="button"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all"
+            class="p-2.5 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder whitespace-nowrap shrink-0 transition-all"
             title="Sincronizar manifest.json desde GitHub">
-            <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+            <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4 shrink-0"></i>
           </button>
 
-          <!-- Upload WhatsApp Chat CTA -->
+          <!-- Upload WhatsApp Chat CTA (Visible ONLY in Video Editor Mode) -->
           <button id="btnOpenUploadModal" type="button"
-            class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] shadow-md shadow-indigo-600/20 transition-all">
-            <i data-lucide="upload" class="w-4 h-4"></i>
-            <span>Importar Chat</span>
+            class="hidden items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-stone-950 bg-[#ff7b00] hover:bg-[#ff8e24] active:scale-[0.98] shadow-md shadow-[#ff7b00]/25 whitespace-nowrap shrink-0 transition-all"
+            title="Importar chat de WhatsApp (.txt)">
+            <i data-lucide="upload" class="w-4 h-4 stroke-[2.25] shrink-0"></i>
+            <span class="btn-label hidden sm:inline">Importar</span>
           </button>
 
           <!-- Theme Toggle -->
           <button id="btnToggleTheme" type="button"
-            class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-all"
+            class="p-2.5 rounded-xl text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder whitespace-nowrap shrink-0 transition-all"
             title="Cambiar tema claro/oscuro">
-            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-[#ff9633] shrink-0"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-stone-700 shrink-0"></i>
           </button>
         </div>
       </div>
 
       <!-- NAVIGATION TABS -->
       <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar pt-1 -mb-px" aria-label="Secciones de Reels">
-        <button data-tab="reviews" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition-all">
+        <button data-tab="reviews" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-[#ff7b00] text-[#c95d00] dark:text-[#ff7b00] whitespace-nowrap transition-all">
           <i data-lucide="film" class="w-4 h-4"></i>
           <span>Reviews</span>
-          <span id="badgeReviews" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">0</span>
+          <span id="badgeReviews" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633]">0</span>
         </button>
 
-        <button data-tab="commented" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition-all">
+        <button data-tab="commented" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200 whitespace-nowrap transition-all">
           <i data-lucide="message-square-check" class="w-4 h-4"></i>
           <span>Comentados</span>
-          <span id="badgeCommented" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+          <span id="badgeCommented" class="px-2 py-0.5 text-xs rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300">0</span>
         </button>
 
-        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap transition-all">
+        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200 whitespace-nowrap transition-all">
           <i data-lucide="database" class="w-4 h-4"></i>
           <span>Todos los Reels</span>
-          <span id="badgeAll" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">0</span>
+          <span id="badgeAll" class="px-2 py-0.5 text-xs rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300">0</span>
         </button>
       </nav>
     </div>
@@ -151,41 +186,41 @@
   <!-- MAIN CONTENT AREA -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     
-    <!-- Banner Alert if GitHub is not configured yet -->
-    <div id="setupBanner" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 border border-indigo-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <!-- Banner Alert if GitHub PAT is not configured yet -->
+    <div id="setupBanner" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-[#ff7b00]/15 via-[#ff922b]/10 to-amber-500/5 border border-[#ff7b00]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div class="flex items-start gap-3">
-        <div class="p-2 rounded-xl bg-indigo-500/20 text-indigo-500 shrink-0 mt-0.5">
+        <div class="p-2.5 rounded-xl bg-[#ff7b00]/20 text-[#d96200] dark:text-[#ff7b00] shrink-0 mt-0.5">
           <i data-lucide="key-round" class="w-5 h-5"></i>
         </div>
         <div>
-          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Conecta tu repositorio de GitHub para persistencia real</h2>
-          <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-            Introduce tu <strong>Personal Access Token (PAT)</strong> y repositorio para guardar automáticamente todos los Reels, comentarios y etiquetas en <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">manifest.json</code>.
+          <h2 class="text-sm font-bold text-stone-900 dark:text-white">Conecta tu llave PAT para escribir en <code class="text-[#c95d00] dark:text-[#ff7b00]">fotovideorostik/herramienta-analisis-reels</code></h2>
+          <p class="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
+            El repositorio ya está preconfigurado. Solo necesitas añadir tu <strong>Personal Access Token (PAT)</strong> para guardar nuevos chats, comentarios y etiquetas en <code class="px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-stone-800 font-mono">manifest.json</code>.
           </p>
         </div>
       </div>
-      <button onclick="openGithubModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 transition-all">
-        Configurar GitHub
+      <button onclick="openGithubModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shrink-0 shadow-sm transition-all">
+        Introducir PAT
       </button>
     </div>
 
     <!-- FILTER, SORT & TAG MANAGEMENT TOOLBAR -->
-    <section class="mb-6 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+    <section class="mb-6 p-4 rounded-2xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm space-y-4">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         
         <!-- Search Input -->
         <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
           <input id="searchInput" type="text" placeholder="Buscar por comentario, remitente de WhatsApp o ID del Reel..."
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all" />
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none focus:ring-2 focus:ring-[#ff7b00] transition-all" />
         </div>
 
         <!-- Sort & View Controls -->
         <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
-            <i data-lucide="arrow-up-down" class="w-4 h-4 text-slate-400"></i>
-            <label for="sortSelect" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Orden:</label>
-            <select id="sortSelect" class="text-xs sm:text-sm font-medium bg-transparent focus:outline-none text-slate-800 dark:text-slate-200 cursor-pointer">
+          <div class="flex items-center gap-2 bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder rounded-xl px-3 py-2">
+            <i data-lucide="arrow-up-down" class="w-4 h-4 text-[#ff7b00]"></i>
+            <label for="sortSelect" class="text-xs text-stone-500 dark:text-stone-400 hidden sm:inline">Orden:</label>
+            <select id="sortSelect" class="text-xs sm:text-sm font-medium bg-transparent focus:outline-none text-stone-800 dark:text-stone-200 cursor-pointer">
               <option value="uncommented_first">Sin comentar primero</option>
               <option value="newest">Reciente a antiguo</option>
               <option value="oldest">Antiguo a reciente</option>
@@ -195,17 +230,17 @@
 
           <!-- Manage Global Tags Button -->
           <button id="btnOpenTagManager" type="button"
-            class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all">
-            <i data-lucide="tags" class="w-4 h-4 text-indigo-500"></i>
+            class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 dark:bg-stone-800/90 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 border border-studio-lightBorder dark:border-studio-darkBorder transition-all">
+            <i data-lucide="tags" class="w-4 h-4 text-[#ff7b00]"></i>
             <span>Gestionar Etiquetas</span>
           </button>
         </div>
       </div>
 
       <!-- Tag Filter Bar -->
-      <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100 dark:border-slate-800/80">
-        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
-          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtrar etiquetas:
+      <div class="flex items-center gap-2 flex-wrap pt-2.5 border-t border-studio-lightBorder/80 dark:border-studio-darkBorder">
+        <span class="text-xs font-medium text-stone-500 dark:text-stone-400 mr-1 flex items-center gap-1">
+          <i data-lucide="filter" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Filtrar etiquetas:
         </span>
         <div id="tagFilterContainer" class="flex items-center gap-1.5 flex-wrap">
           <!-- Populated dynamically via JS -->
@@ -216,10 +251,10 @@
     <!-- STATS & ACTIVE VIEW HEADER -->
     <div class="flex items-center justify-between mb-4">
       <div>
-        <h2 id="viewTitle" class="text-lg font-bold text-slate-900 dark:text-white">Revisión de Reels</h2>
-        <p id="viewSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.</p>
+        <h2 id="viewTitle" class="text-lg font-extrabold tracking-tight text-stone-900 dark:text-white">Revisión de Reels</h2>
+        <p id="viewSubtitle" class="text-xs text-stone-500 dark:text-stone-400">Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.</p>
       </div>
-      <div id="resultsCounter" class="text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+      <div id="resultsCounter" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-stone-200/75 dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-300 tabular-nums">
         Mostrando 0 Reels
       </div>
     </div>
@@ -232,25 +267,28 @@
     <!-- LOAD MORE PAGINATION BUTTON -->
     <div id="loadMoreWrapper" class="hidden mt-8 text-center">
       <button id="btnLoadMore" type="button"
-        class="px-6 py-3 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 text-slate-800 dark:text-slate-200 shadow-sm transition-all">
+        class="px-6 py-3 rounded-xl text-sm font-bold bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00] text-stone-800 dark:text-stone-200 shadow-sm transition-all">
         Cargar más Reels
       </button>
     </div>
 
     <!-- EMPTY STATE -->
-    <div id="emptyState" class="hidden py-16 px-4 text-center rounded-3xl bg-white dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-800">
-      <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-4">
+    <div id="emptyState" class="hidden py-16 px-4 text-center rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard/70 border border-dashed border-studio-lightBorder dark:border-studio-darkBorder">
+      <div class="w-16 h-16 rounded-2xl bg-[#ff7b00]/15 text-[#ff7b00] flex items-center justify-center mx-auto mb-4">
         <i data-lucide="video-off" class="w-8 h-8"></i>
       </div>
-      <h3 class="text-base font-bold text-slate-900 dark:text-white">No hay Reels en esta vista</h3>
-      <p id="emptyStateDesc" class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
+      <h3 class="text-base font-bold text-stone-900 dark:text-white">No hay Reels en esta vista</h3>
+      <p id="emptyStateDesc" class="text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto mt-1">
         Importa un archivo <code class="font-mono">.txt</code> exportado de WhatsApp para extraer automáticamente todos los Reels de Instagram (excluyendo los de Sid Cranoyers).
       </p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">
-        <button onclick="openUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+        <button id="btnEmptyUpload" onclick="openUploadModal()" class="hidden px-4 py-2.5 rounded-xl text-sm font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-sm transition-all">
           Subir chat de WhatsApp (.txt)
         </button>
-        <button id="btnResetFilters" onclick="resetFilters()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-all">
+        <button id="btnEmptyUnlockEditor" onclick="openRoleModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-sm transition-all">
+          Acceso Editor de vídeos
+        </button>
+        <button id="btnResetFilters" onclick="resetFilters()" class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-200 transition-all">
           Limpiar filtros
         </button>
       </div>
@@ -261,42 +299,42 @@
   <!-- ===================================================================== -->
   <!-- MODAL 1: GITHUB PERSISTENCE SETTINGS (PAT + REPOSITORY)               -->
   <!-- ===================================================================== -->
-  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+  <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+          <div class="p-2 rounded-xl bg-[#ff7b00]/15 text-[#ff7b00]">
             <i data-lucide="github" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold">Persistencia en GitHub (<code class="text-indigo-500">manifest.json</code>)</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Permite al editor leer y escribir cambios directamente en el repo</p>
+            <h3 class="text-base font-bold">Persistencia en GitHub (<code class="text-[#ff7b00]">manifest.json</code>)</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Destino: <span class="font-mono">fotovideorostik.github.io/herramienta-analisis-reels</span></p>
           </div>
         </div>
-        <button onclick="closeModal('githubModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+        <button onclick="closeModal('githubModal')" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Helper explanation for Personal Access Token -->
-      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
-        <p class="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-          <i data-lucide="info" class="w-4 h-4 text-indigo-500"></i> ¿Qué llave necesito?
+      <div class="p-3.5 rounded-2xl bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-xs text-stone-600 dark:text-stone-300 space-y-1.5">
+        <p class="font-semibold text-stone-900 dark:text-white flex items-center gap-1.5">
+          <i data-lucide="info" class="w-4 h-4 text-[#ff7b00]"></i> ¿Qué permisos necesita el Token (PAT)?
         </p>
-        <p>Necesitas un <strong>GitHub Personal Access Token (PAT)</strong>. Puedes generarlo en <em>GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)</em> marcando el permiso <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800">repo</code> (o Fine-grained con permiso <em>Contents: Read & Write</em>).</p>
+        <p>Usa un <strong>Personal Access Token</strong> de <strong>fotovideorostik</strong> con permiso <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-800">repo</code> (Classic) o <em>Contents: Read & Write</em> sobre <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-800">herramienta-analisis-reels</code>. Si el token no tiene escritura, GitHub devolverá <em>Not Found</em>.</p>
       </div>
 
       <form id="githubForm" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold mb-1.5">Usuario / Organización GitHub</label>
-            <input id="ghOwner" type="text" required placeholder="ej. tu-usuario"
-              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <input id="ghOwner" type="text" required value="fotovideorostik" placeholder="fotovideorostik"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1.5">Nombre del Repositorio</label>
-            <input id="ghRepo" type="text" required placeholder="ej. mis-reels-app"
-              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <input id="ghRepo" type="text" required value="herramienta-analisis-reels" placeholder="herramienta-analisis-reels"
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
           </div>
         </div>
 
@@ -304,31 +342,31 @@
           <div>
             <label class="block text-xs font-semibold mb-1.5">Rama (Branch)</label>
             <input id="ghBranch" type="text" value="main" required placeholder="main"
-              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1.5">Ruta del Archivo JSON</label>
             <input id="ghPath" type="text" value="manifest.json" required placeholder="manifest.json"
-              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold mb-1.5">Personal Access Token (PAT)</label>
           <input id="ghToken" type="password" required placeholder="ghp_xxxxxxxxxxxxxxxxxxxx o github_pat_..."
-            class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-          <p class="text-[11px] text-slate-500 mt-1">La llave se guarda únicamente en el navegador de este editor (<code class="font-mono">localStorage</code>).</p>
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
+          <p class="text-[11px] text-stone-500 mt-1">La llave se guarda únicamente en el navegador de este equipo (<code class="font-mono">localStorage</code>).</p>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <button type="button" onclick="disconnectGithub()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 transition-all">
-            Desconectar
+          <button type="button" onclick="disconnectGithub()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-all">
+            Borrar Token
           </button>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('githubModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+            <button type="button" onclick="closeModal('githubModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">
               Cancelar
             </button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all">
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-md transition-all">
               Conectar y Sincronizar
             </button>
           </div>
@@ -340,8 +378,8 @@
   <!-- ===================================================================== -->
   <!-- MODAL 2: WHATSAPP .TXT PARSER & REEL EXTRACTOR                        -->
   <!-- ===================================================================== -->
-  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-500">
@@ -349,46 +387,46 @@
           </div>
           <div>
             <h3 class="text-base font-bold">Importar Chat de WhatsApp</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Extrae Reels de Instagram y filtra automáticamente a Sid Cranoyers</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Extrae Reels de Instagram y filtra automáticamente a Sid Cranoyers</p>
           </div>
         </div>
-        <button onclick="closeModal('uploadModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+        <button onclick="closeModal('uploadModal')" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Dropzone -->
-      <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-slate-950/50">
+      <div id="dropZone" class="border-2 border-dashed border-stone-300 dark:border-stone-700 hover:border-[#ff7b00] dark:hover:border-[#ff7b00] rounded-2xl p-8 text-center cursor-pointer transition-all bg-studio-lightWell/40 dark:bg-studio-darkWell/70">
         <input id="chatFileInput" type="file" accept=".txt,text/plain" class="hidden" />
-        <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+        <div class="w-12 h-12 rounded-2xl bg-[#ff7b00]/15 text-[#ff7b00] flex items-center justify-center mx-auto mb-3">
           <i data-lucide="upload-cloud" class="w-6 h-6"></i>
         </div>
-        <p class="text-sm font-semibold text-slate-900 dark:text-white">Haz clic para seleccionar o arrastra tu archivo <code class="text-indigo-500">_chat.txt</code></p>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Compatible con exportaciones de WhatsApp en iOS y Android (sin archivos multimedia)</p>
+        <p class="text-sm font-semibold text-stone-900 dark:text-white">Haz clic para seleccionar o arrastra tu archivo <code class="text-[#ff7b00]">_chat.txt</code></p>
+        <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">Compatible con exportaciones de WhatsApp en iOS y Android (sin archivos multimedia)</p>
       </div>
 
       <!-- Exclusion Rule Info -->
-      <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-        <i data-lucide="shield-ban" class="w-5 h-5 text-amber-500 shrink-0 mt-0.5"></i>
-        <div class="text-xs text-slate-700 dark:text-slate-300">
-          <span class="font-semibold text-amber-600 dark:text-amber-400">Filtro Automático Activo:</span> Todos los enlaces de Reels asociados o pertenecientes a la cuenta <strong>Sid Cranoyers</strong> (<code class="font-mono">@sidcranoyers</code>) serán ignorados automáticamente durante la extracción.
+      <div class="p-3.5 rounded-2xl bg-[#ff7b00]/10 border border-[#ff7b00]/25 flex items-start gap-3">
+        <i data-lucide="shield-ban" class="w-5 h-5 text-[#ff7b00] shrink-0 mt-0.5"></i>
+        <div class="text-xs text-stone-700 dark:text-stone-300">
+          <span class="font-semibold text-[#c95d00] dark:text-[#ff9633]">Filtro Automático Activo:</span> Todos los enlaces de Reels asociados o pertenecientes a la cuenta <strong>Sid Cranoyers</strong> (<code class="font-mono">@sidcranoyers</code>) serán ignorados automáticamente durante la extracción.
         </div>
       </div>
 
       <!-- Parse Results Preview (Hidden until file selected) -->
       <div id="parsePreviewBox" class="hidden space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center">
-            <div id="statTotalFound" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
-            <div class="text-[11px] text-slate-500">Detectados</div>
+          <div class="p-3 rounded-2xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-center">
+            <div id="statTotalFound" class="text-lg font-bold text-stone-900 dark:text-white">0</div>
+            <div class="text-[11px] text-stone-500">Detectados</div>
           </div>
           <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-center">
             <div id="statFilteredSid" class="text-lg font-bold text-amber-600 dark:text-amber-400">0</div>
             <div class="text-[11px] text-amber-700 dark:text-amber-300">Sid Cranoyers</div>
           </div>
-          <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-center">
-            <div id="statDuplicates" class="text-lg font-bold text-indigo-600 dark:text-indigo-400">0</div>
-            <div class="text-[11px] text-indigo-700 dark:text-indigo-300">Intactos (ya en BD)</div>
+          <div class="p-3 rounded-2xl bg-[#ff7b00]/10 border border-[#ff7b00]/25 text-center">
+            <div id="statDuplicates" class="text-lg font-bold text-[#c95d00] dark:text-[#ff9633]">0</div>
+            <div class="text-[11px] text-[#c95d00] dark:text-[#ff9633]">Intactos (ya en BD)</div>
           </div>
           <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center">
             <div id="statNewReels" class="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</div>
@@ -402,10 +440,10 @@
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('uploadModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+          <button type="button" onclick="closeModal('uploadModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">
             Cancelar
           </button>
-          <button id="btnConfirmImport" type="button" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all flex items-center gap-2">
+          <button id="btnConfirmImport" type="button" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-md transition-all flex items-center gap-2">
             <i data-lucide="save" class="w-4 h-4"></i>
             <span>Guardar en manifest.json</span>
           </button>
@@ -417,39 +455,39 @@
   <!-- ===================================================================== -->
   <!-- MODAL 3: TAG MANAGER (CREATE & MANAGE GLOBAL TAGS)                    -->
   <!-- ===================================================================== -->
-  <div id="tagManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+  <div id="tagManagerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+          <div class="p-2 rounded-xl bg-[#ff7b00]/15 text-[#ff7b00]">
             <i data-lucide="tags" class="w-5 h-5"></i>
           </div>
           <div>
             <h3 class="text-base font-bold">Etiquetas del Proyecto</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Se guardan en <code class="font-mono">manifest.json</code> para todo el equipo</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Se guardan en <code class="font-mono">manifest.json</code> para todo el equipo</p>
           </div>
         </div>
-        <button onclick="closeModal('tagManagerModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+        <button onclick="closeModal('tagManagerModal')" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Create New Tag Form -->
-      <form id="newTagForm" class="space-y-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+      <form id="newTagForm" class="space-y-3 p-3.5 rounded-2xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
         <label class="block text-xs font-semibold">Añadir nueva etiqueta</label>
         <div class="flex gap-2">
           <input id="newTagName" type="text" required placeholder="Ej. Prioridad alta, Tendencia..."
-            class="flex-1 px-3 py-2 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-          <select id="newTagColor" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none">
+            class="flex-1 px-3 py-2 rounded-xl text-sm bg-white dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
+          <select id="newTagColor" class="px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none">
             <option value="emerald">Verde</option>
-            <option value="amber">Ámbar</option>
-            <option value="indigo">Índigo</option>
-            <option value="rose">Rosa</option>
+            <option value="amber">Naranja</option>
+            <option value="indigo">Cian</option>
+            <option value="rose">Coral</option>
             <option value="sky">Azul</option>
-            <option value="purple">Púrpura</option>
+            <option value="purple">Violeta</option>
           </select>
         </div>
-        <button type="submit" class="w-full py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+        <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 transition-all">
           + Crear y Guardar Etiqueta
         </button>
       </form>
@@ -464,39 +502,39 @@
   <!-- ===================================================================== -->
   <!-- MODAL 4: ROLE & EDITOR PASSWORD AUTHENTICATION                        -->
   <!-- ===================================================================== -->
-  <div id="roleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+  <div id="roleModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-xl bg-indigo-500/15 text-indigo-500">
+          <div class="p-2 rounded-xl bg-[#ff7b00]/15 text-[#ff7b00]">
             <i data-lucide="user-check" class="w-5 h-5"></i>
           </div>
           <div>
             <h3 class="text-base font-bold">Control de Acceso y Roles</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Selecciona tu perfil de trabajo en la base de datos</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Selecciona tu perfil de trabajo en la base de datos</p>
           </div>
         </div>
-        <button onclick="closeModal('roleModal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+        <button onclick="closeModal('roleModal')" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-400">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Role Comparison Summary -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-        <div id="cardRoleGuest" class="p-3 rounded-2xl border transition-all bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800">
-          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
-            <i data-lucide="user" class="w-3.5 h-3.5 text-amber-500"></i> Invitado
+        <div id="cardRoleGuest" class="p-3 rounded-2xl border transition-all bg-studio-lightWell/60 dark:bg-studio-darkWell border-studio-lightBorder dark:border-studio-darkBorder">
+          <div class="font-bold text-stone-900 dark:text-white flex items-center gap-1.5 mb-1">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Invitado
           </div>
-          <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
-            Usa la llave de GitHub para consultar Reels e importar nuevos chats de WhatsApp sin alterar comentarios existentes.
+          <p class="text-stone-500 dark:text-stone-400 leading-relaxed">
+            Acceso de lectura con llave de GitHub para consultar, reproducir y filtrar los Reels guardados sin modificar la base de datos.
           </p>
         </div>
-        <div id="cardRoleEditor" class="p-3 rounded-2xl border transition-all bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800">
-          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
+        <div id="cardRoleEditor" class="p-3 rounded-2xl border transition-all bg-studio-lightWell/60 dark:bg-studio-darkWell border-studio-lightBorder dark:border-studio-darkBorder">
+          <div class="font-bold text-stone-900 dark:text-white flex items-center gap-1.5 mb-1">
             <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-emerald-500"></i> Editor de vídeos
           </div>
-          <p class="text-slate-500 dark:text-slate-400 leading-relaxed">
-            Acceso completo con contraseña cifrada en BD para comentar, etiquetar y gestionar todas las revisiones.
+          <p class="text-stone-500 dark:text-stone-400 leading-relaxed">
+            Acceso completo con contraseña cifrada en BD para importar chats de WhatsApp, comentar, etiquetar y gestionar revisiones.
           </p>
         </div>
       </div>
@@ -506,14 +544,14 @@
         <div>
           <label for="editorPasswordInput" class="block text-xs font-semibold mb-1.5">Contraseña de Editor de Vídeos</label>
           <input id="editorPasswordInput" type="password" required placeholder="Introduce la contraseña de editor..."
-            class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
           <p id="editorLoginError" class="hidden text-xs text-rose-500 font-medium mt-1.5">Contraseña incorrecta. Inténtalo de nuevo.</p>
         </div>
         <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeModal('roleModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+          <button type="button" onclick="closeModal('roleModal')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">
             Continuar como Invitado
           </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition-all flex items-center gap-1.5">
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-md transition-all flex items-center gap-1.5">
             <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
             <span>Entrar como Editor</span>
           </button>
@@ -527,18 +565,18 @@
             <i data-lucide="shield-check" class="w-4 h-4"></i>
             <span>Sesión activa como Editor de Vídeos</span>
           </div>
-          <button type="button" onclick="switchToGuestMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-slate-700 dark:text-slate-200 transition-all">
+          <button type="button" onclick="switchToGuestMode()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00] text-stone-700 dark:text-stone-200 transition-all">
             Cambiar a Invitado
           </button>
         </div>
 
         <!-- Optional: Change Encrypted Password in manifest.json -->
-        <form id="changePasswordForm" class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+        <form id="changePasswordForm" class="space-y-2.5 p-3.5 rounded-2xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
           <label class="block text-xs font-semibold">Actualizar contraseña cifrada en <code class="font-mono">manifest.json</code></label>
           <div class="flex gap-2">
             <input id="newEditorPasswordInput" type="password" required minlength="4" placeholder="Nueva contraseña..."
-              class="flex-1 px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all">
+              class="flex-1 px-3 py-2 rounded-xl text-xs bg-white dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder focus:ring-2 focus:ring-[#ff7b00] focus:outline-none" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 transition-all">
               Guardar
             </button>
           </div>
@@ -550,17 +588,17 @@
   <!-- ===================================================================== -->
   <!-- MODAL 5: CUSTOM CONFIRMATION DIALOG (NO NATIVE confirm())             -->
   <!-- ===================================================================== -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-3">
         <div class="p-2.5 rounded-xl bg-rose-500/15 text-rose-500">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
         <h3 id="confirmTitle" class="text-base font-bold">¿Confirmar acción?</h3>
       </div>
-      <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <p id="confirmMessage" class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed"></p>
       <div class="flex justify-end gap-2 pt-2">
-        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-all">
           Cancelar
         </button>
         <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-all">
@@ -587,7 +625,7 @@
     ];
 
     const STORAGE_KEYS = {
-      GH_CONFIG: 'reelcurator_gh_config_v1',
+      GH_CONFIG: 'reelcurator_gh_config_v2',
       MANIFEST_CACHE: 'reelcurator_manifest_cache_v1',
       THEME: 'reelcurator_theme_v1',
       EDITOR_ROLE: 'reelcurator_role_session_v1'
@@ -595,13 +633,22 @@
 
     const DEFAULT_EDITOR_PASSWORD_PLAIN = '0ZERO';
 
+    // Permanent GitHub Pages Repository Target:
+    // https://fotovideorostik.github.io/herramienta-analisis-reels/
+    const PERMANENT_REPO = {
+      owner: 'fotovideorostik',
+      repo: 'herramienta-analisis-reels',
+      branch: 'main',
+      path: 'manifest.json'
+    };
+
     // Global Reactive Application State
     const state = {
       config: {
-        owner: '',
-        repo: '',
-        branch: 'main',
-        path: 'manifest.json',
+        owner: PERMANENT_REPO.owner,
+        repo: PERMANENT_REPO.repo,
+        branch: PERMANENT_REPO.branch,
+        path: PERMANENT_REPO.path,
         token: ''
       },
       role: 'guest', // 'guest' (Invitado) | 'editor' (Editor de vídeos)
@@ -627,93 +674,65 @@
       pendingImportReels: []
     };
 
-    // Tailwind Color Mapping for Tag Badges
+    // Tailwind Color Mapping for Tag Badges (Harmonized with #ff7b00 palette)
     const TAG_COLOR_STYLES = {
       emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-      amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
-      indigo: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+      amber: 'bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border-[#ff7b00]/35',
+      indigo: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30',
       rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
       sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
-      purple: 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30'
+      purple: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/30'
     };
 
     // =========================================================================
-    // UTF-8 SAFE BASE64 HELPERS (CRITICAL FOR GITHUB API + EMOJIS/ACCENTS)
+    // UTILITY, ENCODING, CRYPTO & UI FEEDBACK HELPERS
     // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
       let binString = '';
-      for (let i = 0; i < bytes.byteLength; i++) {
+      for (let i = 0; i < bytes.length; i++) {
         binString += String.fromCharCode(bytes[i]);
       }
       return btoa(binString);
     }
 
-    function base64ToUtf8(base64) {
-      const cleanBase64 = base64.replace(/\s/g, '');
-      const binString = atob(cleanBase64);
+    function base64ToUtf8(b64) {
+      const cleanB64 = String(b64 || '').replace(/\s+/g, '');
+      const binString = atob(cleanB64);
       const bytes = new Uint8Array(binString.length);
       for (let i = 0; i < binString.length; i++) {
         bytes[i] = binString.charCodeAt(i);
       }
-      return new TextDecoder().decode(bytes);
+      return new TextDecoder('utf-8').decode(bytes);
     }
 
-    // =========================================================================
-    // CRYPTOGRAPHIC SHA-256 HASHING FOR EDITOR PASSWORD (DEFAULT: 0ZERO)
-    // =========================================================================
     async function sha256Hex(message) {
-      const msgBytes = new TextEncoder().encode(message);
+      const msgBuffer = new TextEncoder().encode(message);
       if (window.crypto && window.crypto.subtle) {
-        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBytes);
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
         const hashArray = Array.from(new Uint8Array(hashBuffer));
         return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
       }
-      // Deterministic SHA-256 fallback if running on insecure file:// origin
-      const K = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-      ];
-      let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-      const bitLen = msgBytes.length * 8;
-      const withOne = new Uint8Array(msgBytes.length + 1);
-      withOne.set(msgBytes);
-      withOne[msgBytes.length] = 0x80;
-      const padLen = (64 - ((withOne.length + 8) % 64)) % 64;
-      const padded = new Uint8Array(withOne.length + padLen + 8);
-      padded.set(withOne);
-      const view = new DataView(padded.buffer);
-      view.setUint32(padded.length - 8, Math.floor(bitLen / 0x100000000), false);
-      view.setUint32(padded.length - 4, bitLen >>> 0, false);
-      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
-      const W = new Uint32Array(64);
-      for (let i = 0; i < padded.length; i += 64) {
-        for (let t = 0; t < 16; t++) W[t] = view.getUint32(i + t * 4, false);
-        for (let t = 16; t < 64; t++) {
-          const s0 = rotr(7, W[t - 15]) ^ rotr(18, W[t - 15]) ^ (W[t - 15] >>> 3);
-          const s1 = rotr(17, W[t - 2]) ^ rotr(19, W[t - 2]) ^ (W[t - 2] >>> 10);
-          W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
-        }
-        let [a, b, c, d, e, f, g, h] = H;
-        for (let t = 0; t < 64; t++) {
-          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
-          const ch = (e & f) ^ (~e & g);
-          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
-          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
-          const maj = (a & b) ^ (a & c) ^ (b & c);
-          const temp2 = (S0 + maj) >>> 0;
-          h = g; g = f; f = e; e = (d + temp1) >>> 0;
-          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
-        }
-        H = H.map((v, idx) => (v + [a, b, c, d, e, f, g, h][idx]) >>> 0);
+      // Fallback hash if Web Crypto subtle is unavailable in non-HTTPS local preview
+      let h1 = 0xdeadbeef;
+      let h2 = 0x41c6ce57;
+      for (let i = 0; i < msgBuffer.length; i++) {
+        const ch = msgBuffer[i];
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
       }
-      return H.map((v) => v.toString(16).padStart(8, '0')).join('');
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
     }
 
     function isEditorMode() {
@@ -724,43 +743,90 @@
       const btn = document.getElementById('btnRoleSwitch');
       const icon = document.getElementById('roleIcon');
       const text = document.getElementById('roleBadgeText');
+      const uploadBtn = document.getElementById('btnOpenUploadModal');
+      const emptyUploadBtn = document.getElementById('btnEmptyUpload');
+      const emptyUnlockBtn = document.getElementById('btnEmptyUnlockEditor');
+      if (!btn || !icon || !text) return;
 
       if (isEditorMode()) {
-        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-        icon.setAttribute('data-lucide', 'shield-check');
-        text.textContent = 'Editor de vídeos';
+        btn.className =
+          'flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border-emerald-500/35';
+        icon.setAttribute('data-lucide', 'unlock');
+        text.textContent = 'Editor';
+
+        if (uploadBtn) {
+          uploadBtn.classList.remove('hidden');
+          uploadBtn.classList.add('flex');
+        }
+        if (emptyUploadBtn) emptyUploadBtn.classList.remove('hidden');
+        if (emptyUnlockBtn) emptyUnlockBtn.classList.add('hidden');
       } else {
-        btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30';
+        btn.className =
+          'flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all bg-[#ff7b00]/15 hover:bg-[#ff7b00]/25 text-[#c95d00] dark:text-[#ff9633] border-[#ff7b00]/35';
         icon.setAttribute('data-lucide', 'lock');
         text.textContent = 'Invitado';
+
+        if (uploadBtn) {
+          uploadBtn.classList.add('hidden');
+          uploadBtn.classList.remove('flex');
+        }
+        if (emptyUploadBtn) emptyUploadBtn.classList.add('hidden');
+        if (emptyUnlockBtn) emptyUnlockBtn.classList.remove('hidden');
       }
       lucide.createIcons({ nodes: [btn] });
+      syncHeaderCompactMode();
     }
 
-    // =========================================================================
-    // TOAST & CUSTOM CONFIRMATION DIALOG HELPERS
-    // =========================================================================
+    function syncHeaderCompactMode() {
+      const headerInner = document.getElementById('headerInner');
+      const brand = document.getElementById('headerBrand');
+      const actions = document.getElementById('headerActions');
+      if (!headerInner || !brand || !actions) return;
+
+      const labels = actions.querySelectorAll('.btn-label');
+      // Temporarily restore default responsive visibility to measure true single-line fit
+      labels.forEach((el) => el.classList.remove('!hidden'));
+
+      const availableWidth = headerInner.clientWidth - 32;
+      const neededWidth = brand.scrollWidth + actions.scrollWidth + 24;
+
+      // If buttons would crowd or collapse into two lines, show only representative icons
+      if (neededWidth > availableWidth) {
+        labels.forEach((el) => el.classList.add('!hidden'));
+      }
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
+      if (!container) return;
+
       const styles = {
-        success: 'bg-emerald-600 text-white border-emerald-500',
-        error: 'bg-rose-600 text-white border-rose-500',
-        warning: 'bg-amber-600 text-white border-amber-500',
-        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
-      };
-      const icons = {
-        success: 'check-circle-2',
-        error: 'alert-circle',
-        warning: 'alert-triangle',
-        info: 'info'
+        success: {
+          bg: 'bg-emerald-600 text-white border-emerald-500',
+          icon: 'check-circle-2'
+        },
+        error: {
+          bg: 'bg-rose-600 text-white border-rose-500',
+          icon: 'alert-circle'
+        },
+        warning: {
+          bg: 'bg-[#ff7b00] text-stone-950 border-[#e06800]',
+          icon: 'alert-triangle'
+        },
+        info: {
+          bg: 'bg-stone-900 dark:bg-stone-800 text-white border-stone-700',
+          icon: 'info'
+        }
       };
 
-      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      const cfg = styles[type] || styles.info;
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${cfg.bg}`;
       toast.innerHTML = `
-        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
-        <span class="flex-1">${escapeHtml(message)}</span>
+        <i data-lucide="${cfg.icon}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span class="flex-1 leading-snug">${escapeHtml(message)}</span>
       `;
+
       container.appendChild(toast);
       lucide.createIcons({ nodes: [toast] });
 
@@ -771,44 +837,37 @@
       setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
-      }, 3800);
+      }, 4200);
     }
 
     function showConfirmDialog(title, message) {
       return new Promise((resolve) => {
         const modal = document.getElementById('confirmModal');
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmMessage').textContent = message;
+        const titleEl = document.getElementById('confirmTitle');
+        const msgEl = document.getElementById('confirmMessage');
+        const btnCancel = document.getElementById('btnConfirmCancel');
+        const btnOk = document.getElementById('btnConfirmOk');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+
         modal.classList.remove('hidden');
         modal.classList.add('flex');
-
-        const btnOk = document.getElementById('btnConfirmOk');
-        const btnCancel = document.getElementById('btnConfirmCancel');
 
         const cleanup = (result) => {
           modal.classList.add('hidden');
           modal.classList.remove('flex');
-          btnOk.removeEventListener('click', onOk);
           btnCancel.removeEventListener('click', onCancel);
+          btnOk.removeEventListener('click', onOk);
           resolve(result);
         };
 
-        const onOk = () => cleanup(true);
         const onCancel = () => cleanup(false);
+        const onOk = () => cleanup(true);
 
-        btnOk.addEventListener('click', onOk);
         btnCancel.addEventListener('click', onCancel);
+        btnOk.addEventListener('click', onOk);
       });
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
     }
 
     // =========================================================================
@@ -824,19 +883,50 @@
       const banner = document.getElementById('setupBanner');
 
       if (isGithubConfigured()) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        text.textContent = `${state.config.owner}/${state.config.repo}`;
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        text.textContent = 'Conectado';
         banner.classList.add('hidden');
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-        text.textContent = 'Modo Local (Sin GitHub)';
+        dot.className = 'w-2 h-2 rounded-full bg-[#ff7b00] animate-pulse shrink-0';
+        text.textContent = 'GitHub';
         banner.classList.remove('hidden');
+      }
+      syncHeaderCompactMode();
+    }
+
+    async function fetchPublicManifestFallback() {
+      try {
+        const res = await fetch(`./${state.config.path || 'manifest.json'}?_t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) return false;
+        const parsed = await res.json();
+        state.manifest = {
+          version: parsed.version || '1.0',
+          lastUpdated: parsed.lastUpdated || new Date().toISOString(),
+          security: {
+            editorPasswordHash:
+              parsed.security && parsed.security.editorPasswordHash
+                ? parsed.security.editorPasswordHash
+                : state.defaultPasswordHash
+          },
+          tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : [...DEFAULT_TAGS],
+          reels: Array.isArray(parsed.reels) ? parsed.reels : []
+        };
+        ensureDefaultTags();
+        saveToLocalCache();
+        return true;
+      } catch (e) {
+        return false;
       }
     }
 
     async function fetchManifestFromGitHub(silent = false) {
       if (!isGithubConfigured()) {
-        loadFromLocalCache();
+        const loadedPublic = await fetchPublicManifestFallback();
+        if (!loadedPublic) {
+          loadFromLocalCache();
+        }
         renderAll();
         return;
       }
@@ -855,11 +945,14 @@
         });
 
         if (res.status === 404) {
-          // manifest.json doesn't exist yet in repo -> initialize it now!
+          // manifest.json doesn't exist yet -> try creating it, and ONLY show success if creation succeeds
           state.githubSha = null;
           ensureDefaultTags();
-          await pushManifestToGitHub('Inicializar manifest.json desde ReelCurator Studio');
-          if (!silent) showToast('Archivo manifest.json creado en tu repositorio GitHub.', 'success');
+          const created = await pushManifestToGitHub('Inicializar manifest.json desde Herramienta de análisis de Reels');
+          if (created && !silent) {
+            showToast('Archivo manifest.json creado en tu repositorio GitHub.', 'success');
+          }
+          renderAll();
           return;
         }
 
@@ -962,6 +1055,11 @@
 
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
+          if (res.status === 404) {
+            throw new Error(
+              `No se encontró "${owner}/${repo}" (rama "${branch}") o tu Token PAT no tiene permiso de escritura (Contents: Read & Write).`
+            );
+          }
           throw new Error(errData.message || `Error HTTP ${res.status}`);
         }
 
@@ -984,9 +1082,9 @@
       const icon = document.getElementById('syncIcon');
       if (icon) {
         if (isSyncing) {
-          icon.classList.add('animate-spin', 'text-indigo-500');
+          icon.classList.add('animate-spin', 'text-[#ff7b00]');
         } else {
-          icon.classList.remove('animate-spin', 'text-indigo-500');
+          icon.classList.remove('animate-spin', 'text-[#ff7b00]');
         }
       }
     }
@@ -1265,6 +1363,17 @@
       });
     }
 
+    function toggleEmbedAmbient(btn) {
+      const card = btn.closest('article');
+      if (!card) return;
+      const wrapper = card.querySelector('.reel-iframe-wrapper');
+      if (!wrapper) return;
+      wrapper.classList.toggle('dim-ambient');
+      const isDimmed = wrapper.classList.contains('dim-ambient');
+      btn.setAttribute('aria-pressed', isDimmed ? 'true' : 'false');
+      btn.classList.toggle('text-[#ff7b00]', isDimmed);
+    }
+
     // =========================================================================
     // UI RENDERING ENGINE
     // =========================================================================
@@ -1291,10 +1400,10 @@
 
       let html = `
         <button onclick="clearTagFilters()"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
             allSelected
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-              : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-500'
+              ? 'bg-[#ff7b00] text-stone-950 border-[#ff7b00] shadow-sm'
+              : 'bg-studio-lightWell/60 dark:bg-studio-darkWell text-stone-600 dark:text-stone-300 border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00]'
           }">
           Todas
         </button>
@@ -1302,12 +1411,12 @@
 
       state.manifest.tags.forEach((tag) => {
         const isSelected = state.filters.selectedTags.includes(tag.id);
-        const colorStyle = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.indigo;
+        const colorStyle = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
         html += `
           <button onclick="toggleFilterTag('${escapeHtml(tag.id)}')"
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
               isSelected
-                ? 'ring-2 ring-indigo-500 ' + colorStyle
+                ? 'ring-2 ring-[#ff7b00] ' + colorStyle
                 : 'opacity-80 hover:opacity-100 ' + colorStyle
             }">
             <span>${escapeHtml(tag.label)}</span>
@@ -1363,7 +1472,9 @@
           document.getElementById('emptyStateDesc').textContent =
             state.activeTab === 'commented'
               ? 'Aún no has comentado ningún Reel. Ve a la pestaña Reviews para empezar.'
-              : 'Importa un archivo .txt exportado de WhatsApp para extraer automáticamente todos los Reels (excluyendo los de Sid Cranoyers).';
+              : isEditorMode()
+                ? 'Importa un archivo .txt exportado de WhatsApp para extraer automáticamente todos los Reels (excluyendo los de Sid Cranoyers).'
+                : 'Aún no hay Reels cargados en la base de datos. Inicia sesión como Editor de vídeos para importar un chat de WhatsApp.';
         }
         return;
       }
@@ -1393,7 +1504,7 @@
         .map((tagId) => {
           const tagObj = state.manifest.tags.find((t) => t.id === tagId);
           if (!tagObj) return '';
-          const style = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.indigo;
+          const style = TAG_COLOR_STYLES[tagObj.color] || TAG_COLOR_STYLES.amber;
           return `
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border ${style}">
               ${escapeHtml(tagObj.label)}
@@ -1419,20 +1530,36 @@
         .join('');
 
       return `
-        <article id="card-${escapeHtml(reel.id)}" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
+        <article id="card-${escapeHtml(reel.id)}" class="rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm overflow-hidden transition-all hover:border-[#ff7b00]/45">
           <div class="flex flex-col lg:flex-row">
             
-            <!-- LEFT COLUMN: EMBEDDED PLAYABLE INSTAGRAM REEL -->
-            <div class="w-full lg:w-[360px] shrink-0 bg-slate-100 dark:bg-slate-950 p-4 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
-              <div class="reel-embed-lazy reel-iframe-wrapper w-full max-w-[330px] h-[540px] rounded-2xl bg-slate-200 dark:bg-slate-900 flex flex-col items-center justify-center text-slate-400 overflow-hidden shadow-inner"
+            <!-- LEFT COLUMN: ADAPTIVE EMBEDDED PLAYABLE INSTAGRAM REEL -->
+            <div class="w-full lg:w-[370px] shrink-0 bg-studio-lightWell/80 dark:bg-[#090807] p-4 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-studio-lightBorder dark:border-studio-darkBorder">
+              <!-- Studio Monitor Top Strip -->
+              <div class="w-full max-w-[334px] mb-2 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-[#171412] border border-studio-lightBorder dark:border-studio-darkBorder flex items-center justify-between text-[11px]">
+                <span class="font-bold tracking-wider uppercase text-stone-600 dark:text-stone-300 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#ff7b00]"></span>
+                  Reel Preview
+                </span>
+                <button type="button" onclick="toggleEmbedAmbient(this)" aria-pressed="true"
+                  class="inline-flex items-center gap-1 font-medium text-[#ff7b00] hover:opacity-80 transition-opacity"
+                  title="Alternar brillo confortable del reproductor">
+                  <i data-lucide="contrast" class="w-3.5 h-3.5"></i>
+                  <span>Confort visual</span>
+                </button>
+              </div>
+
+              <!-- Dark-Framed Iframe Container -->
+              <div class="reel-embed-lazy reel-iframe-wrapper dim-ambient w-full max-w-[334px] h-[540px] rounded-2xl bg-stone-200 dark:bg-[#141210] border border-studio-lightBorder dark:border-[#2c2723] flex flex-col items-center justify-center text-stone-400 overflow-hidden shadow-inner"
                 data-shortcode="${escapeHtml(reel.shortcode)}">
-                <i data-lucide="loader-2" class="w-7 h-7 animate-spin text-indigo-500 mb-2"></i>
+                <i data-lucide="loader-2" class="w-7 h-7 animate-spin text-[#ff7b00] mb-2"></i>
                 <span class="text-xs font-medium">Cargando Reel...</span>
               </div>
-              <div class="w-full max-w-[330px] mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+
+              <div class="w-full max-w-[334px] mt-2.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
                 <span class="font-mono truncate">ID: ${escapeHtml(reel.shortcode)}</span>
                 <a href="${escapeHtml(reel.url)}" target="_blank" rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-indigo-500 hover:text-indigo-400 font-semibold">
+                  class="inline-flex items-center gap-1 text-[#c95d00] dark:text-[#ff7b00] hover:underline font-semibold">
                   <span>Abrir en Instagram</span>
                   <i data-lucide="external-link" class="w-3 h-3"></i>
                 </a>
@@ -1444,17 +1571,17 @@
               
               <div class="space-y-4">
                 <!-- Metadata Header -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-studio-lightBorder dark:border-studio-darkBorder">
                   <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">
+                    <div class="w-8 h-8 rounded-full bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff7b00] border border-[#ff7b00]/30 flex items-center justify-center font-bold text-xs">
                       ${escapeHtml((reel.sharedBy || '?').charAt(0).toUpperCase())}
                     </div>
                     <div>
-                      <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                      <div class="text-xs sm:text-sm font-semibold text-stone-900 dark:text-white">
                         Compartido por ${escapeHtml(reel.sharedBy || 'Desconocido')}
                       </div>
-                      <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <i data-lucide="calendar" class="w-3 h-3"></i>
+                      <div class="text-[11px] text-stone-500 dark:text-stone-400 flex items-center gap-1">
+                        <i data-lucide="calendar" class="w-3 h-3 text-[#ff7b00]"></i>
                         <span>${escapeHtml(formattedDate)}</span>
                       </div>
                     </div>
@@ -1463,8 +1590,8 @@
                   <!-- Review Status Badge -->
                   <span class="px-3 py-1 rounded-full text-xs font-semibold ${
                     hasComment
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                      : 'bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] border border-[#ff7b00]/30'
                   }">
                     ${hasComment ? '✓ Comentado' : '• Pendiente de revisión'}
                   </span>
@@ -1473,7 +1600,7 @@
                 <!-- Optional WhatsApp message context -->
                 ${
                   reel.contextSnippet
-                    ? `<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400 italic">
+                    ? `<div class="p-3 rounded-2xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-xs text-stone-600 dark:text-stone-400 italic">
                         "${escapeHtml(reel.contextSnippet)}"
                       </div>`
                     : ''
@@ -1481,16 +1608,16 @@
 
                 <!-- Tags Selector & Active Chips -->
                 <div class="space-y-2">
-                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label class="block text-xs font-semibold text-stone-700 dark:text-stone-300">
                     Etiquetas de clasificación
                   </label>
                   <div class="flex flex-wrap items-center gap-2">
-                    ${activeTagsHtml || (!canEdit ? '<span class="text-xs text-slate-400 italic">Sin etiquetas asignadas</span>' : '')}
+                    ${activeTagsHtml || (!canEdit ? '<span class="text-xs text-stone-400 italic">Sin etiquetas asignadas</span>' : '')}
                     
                     ${
                       canEdit
                         ? `<select onchange="handleReelTagSelect(this, '${escapeHtml(reel.id)}')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                            class="px-3 py-1.5 rounded-xl text-xs font-medium bg-studio-lightWell/80 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none focus:ring-2 focus:ring-[#ff7b00] cursor-pointer">
                             <option value="">+ Añadir etiqueta...</option>
                             ${availableTagOptions}
                             <option value="__NEW_TAG__">✨ Crear nueva etiqueta...</option>
@@ -1503,12 +1630,12 @@
                 <!-- Editor Comment Box -->
                 <div class="space-y-2">
                   <div class="flex items-center justify-between">
-                    <label for="comment-${escapeHtml(reel.id)}" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label for="comment-${escapeHtml(reel.id)}" class="text-xs font-semibold text-stone-700 dark:text-stone-300">
                       Comentario del Editor
                     </label>
                     ${
                       reel.commentedAt
-                        ? `<span class="text-[11px] text-slate-400">Editado: ${escapeHtml(formatDateEs(reel.commentedAt))}</span>`
+                        ? `<span class="text-[11px] text-stone-400">Editado: ${escapeHtml(formatDateEs(reel.commentedAt))}</span>`
                         : ''
                     }
                   </div>
@@ -1519,35 +1646,35 @@
                         ? 'Escribe aquí tu análisis, guion adaptado o notas para el equipo...'
                         : 'Modo Invitado (solo lectura). Desbloquea como Editor de vídeos para comentar.'
                     }"
-                    class="w-full p-3.5 rounded-2xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 transition-all resize-y ${
+                    class="w-full p-3.5 rounded-2xl text-sm bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder transition-all resize-y ${
                       canEdit
-                        ? 'focus:ring-2 focus:ring-indigo-500 focus:outline-none'
+                        ? 'focus:ring-2 focus:ring-[#ff7b00] focus:outline-none'
                         : 'opacity-80 cursor-not-allowed select-text'
                     }">${escapeHtml(reel.comment || '')}</textarea>
                 </div>
               </div>
 
               <!-- Card Footer Actions -->
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-studio-lightBorder dark:border-studio-darkBorder">
                 ${
                   canEdit
                     ? `<button type="button" onclick="deleteReel('${escapeHtml(reel.id)}')"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
                         title="Eliminar Reel de la base de datos">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                         <span>Eliminar</span>
                       </button>
 
                       <button id="save-btn-${escapeHtml(reel.id)}" type="button" onclick="saveReelReview('${escapeHtml(reel.id)}')"
-                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/20 active:scale-[0.98] transition-all">
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#ff7b00] hover:bg-[#ff8e24] text-stone-950 shadow-md shadow-[#ff7b00]/20 active:scale-[0.98] transition-all">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         <span>Guardar en manifest.json</span>
                       </button>`
-                    : `<span class="text-xs text-slate-400 flex items-center gap-1.5">
-                        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Solo lectura (Invitado)
+                    : `<span class="text-xs text-stone-400 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Solo lectura (Invitado)
                       </span>
                       <button type="button" onclick="openRoleModal()"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-700 dark:text-slate-200 transition-all">
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 dark:bg-stone-800 hover:bg-[#ff7b00] hover:text-stone-950 text-stone-700 dark:text-stone-200 transition-all">
                         <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
                         <span>Desbloquear como Editor</span>
                       </button>`
@@ -1579,8 +1706,8 @@
     function markReelDirty(reelId) {
       const btn = document.getElementById(`save-btn-${reelId}`);
       if (btn) {
-        btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
-        btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'ring-2', 'ring-emerald-400/40');
+        btn.classList.remove('bg-[#ff7b00]', 'hover:bg-[#ff8e24]', 'text-stone-950');
+        btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400', 'text-stone-950', 'ring-2', 'ring-emerald-400/50');
         btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Guardar cambios pendientes*</span>`;
         lucide.createIcons({ nodes: [btn] });
       }
@@ -1715,15 +1842,15 @@
       const list = document.getElementById('tagManagerList');
       list.innerHTML = state.manifest.tags
         .map((tag) => {
-          const style = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.indigo;
+          const style = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
           const isProtected = tag.id === 'factible' || tag.id === 'necesita-desarrollo';
           return `
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
               <span class="px-3 py-1 rounded-xl text-xs font-semibold border ${style}">${escapeHtml(tag.label)}</span>
               ${
                 isProtected
-                  ? '<span class="text-[11px] text-slate-400">Por defecto</span>'
-                  : `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg" title="Borrar etiqueta">
+                  ? '<span class="text-[11px] text-stone-400">Por defecto</span>'
+                  : `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')" class="p-1.5 text-stone-400 hover:text-rose-500 rounded-lg" title="Borrar etiqueta">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>`
               }
@@ -1751,10 +1878,10 @@
     // MODALS & EVENT LISTENERS SETUP
     // =========================================================================
     function openGithubModal() {
-      document.getElementById('ghOwner').value = state.config.owner || '';
-      document.getElementById('ghRepo').value = state.config.repo || '';
-      document.getElementById('ghBranch').value = state.config.branch || 'main';
-      document.getElementById('ghPath').value = state.config.path || 'manifest.json';
+      document.getElementById('ghOwner').value = state.config.owner || PERMANENT_REPO.owner;
+      document.getElementById('ghRepo').value = state.config.repo || PERMANENT_REPO.repo;
+      document.getElementById('ghBranch').value = state.config.branch || PERMANENT_REPO.branch;
+      document.getElementById('ghPath').value = state.config.path || PERMANENT_REPO.path;
       document.getElementById('ghToken').value = state.config.token || '';
 
       const modal = document.getElementById('githubModal');
@@ -1800,6 +1927,12 @@
     }
 
     function openUploadModal() {
+      if (!isEditorMode()) {
+        openRoleModal();
+        showToast('Solo el Editor de vídeos puede importar chats de WhatsApp.', 'warning');
+        return;
+      }
+
       document.getElementById('parsePreviewBox').classList.add('hidden');
       document.getElementById('chatFileInput').value = '';
       state.pendingImportReels = [];
@@ -1816,16 +1949,28 @@
     }
 
     function disconnectGithub() {
-      state.config = { owner: '', repo: '', branch: 'main', path: 'manifest.json', token: '' };
+      state.config = {
+        owner: PERMANENT_REPO.owner,
+        repo: PERMANENT_REPO.repo,
+        branch: PERMANENT_REPO.branch,
+        path: PERMANENT_REPO.path,
+        token: ''
+      };
       state.githubSha = null;
       localStorage.removeItem(STORAGE_KEYS.GH_CONFIG);
       updateGithubStatusUI();
       closeModal('githubModal');
-      showToast('Repositorio GitHub desconectado. Usando almacenamiento local.', 'info');
+      showToast('Token PAT eliminado. Conectado en modo solo lectura.', 'info');
     }
 
     async function handleChatFileSelected(file) {
       if (!file) return;
+      if (!isEditorMode()) {
+        closeModal('uploadModal');
+        openRoleModal();
+        showToast('Acceso restringido: requiere perfil Editor de vídeos.', 'warning');
+        return;
+      }
 
       // Sync latest manifest.json from GitHub first so existing Reels & reviews are strictly preserved
       if (isGithubConfigured()) {
@@ -1872,15 +2017,20 @@
       const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
       if (savedTheme === 'light') {
         document.documentElement.classList.remove('dark');
-      } else {
-        document.documentElement.classList.add('dark');
       }
 
-      // 2. Load GitHub Config from localStorage
+      // 2. Load GitHub Config from localStorage (preserving permanent repository defaults)
       try {
         const savedConfig = localStorage.getItem(STORAGE_KEYS.GH_CONFIG);
         if (savedConfig) {
-          state.config = { ...state.config, ...JSON.parse(savedConfig) };
+          const parsedCfg = JSON.parse(savedConfig);
+          state.config = {
+            owner: parsedCfg.owner || PERMANENT_REPO.owner,
+            repo: parsedCfg.repo || PERMANENT_REPO.repo,
+            branch: parsedCfg.branch || PERMANENT_REPO.branch,
+            path: parsedCfg.path || PERMANENT_REPO.path,
+            token: parsedCfg.token || ''
+          };
         }
       } catch (e) {
         console.warn('Error cargando config GitHub:', e);
@@ -1890,9 +2040,16 @@
       loadFromLocalCache();
       renderAll();
 
-      // 3. Auto-sync with GitHub if configured
-      if (isGithubConfigured()) {
-        await fetchManifestFromGitHub(true);
+      // 3. Auto-sync with GitHub (or load public manifest.json from GitHub Pages)
+      await fetchManifestFromGitHub(true);
+
+      // Keep top bar buttons strictly single-line (collapsing to icon-only on tight widths)
+      syncHeaderCompactMode();
+      window.addEventListener('resize', syncHeaderCompactMode);
+      if (typeof ResizeObserver !== 'undefined') {
+        const headerObserver = new ResizeObserver(() => syncHeaderCompactMode());
+        const headerInner = document.getElementById('headerInner');
+        if (headerInner) headerObserver.observe(headerInner);
       }
 
       // 4. Bind Header Buttons
@@ -1923,11 +2080,11 @@
 
           // Update visual active tab indicator
           document.querySelectorAll('.tab-btn').forEach((b) => {
-            b.classList.remove('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
-            b.classList.add('border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
+            b.classList.remove('border-[#ff7b00]', 'text-[#c95d00]', 'dark:text-[#ff7b00]', 'font-bold');
+            b.classList.add('border-transparent', 'text-stone-500', 'dark:text-stone-400', 'font-medium');
           });
-          btn.classList.remove('border-transparent', 'text-slate-500', 'dark:text-slate-400', 'font-medium');
-          btn.classList.add('border-indigo-500', 'text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
+          btn.classList.remove('border-transparent', 'text-stone-500', 'dark:text-stone-400', 'font-medium');
+          btn.classList.add('border-[#ff7b00]', 'text-[#c95d00]', 'dark:text-[#ff7b00]', 'font-bold');
 
           // Adjust default sort intuitively when switching tabs
           const sortSelect = document.getElementById('sortSelect');
@@ -1990,20 +2147,25 @@
 
       dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropZone.classList.add('border-indigo-500', 'bg-indigo-500/5');
+        dropZone.classList.add('border-[#ff7b00]', 'bg-[#ff7b00]/10');
       });
       dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+        dropZone.classList.remove('border-[#ff7b00]', 'bg-[#ff7b00]/10');
       });
       dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+        dropZone.classList.remove('border-[#ff7b00]', 'bg-[#ff7b00]/10');
         if (e.dataTransfer.files.length > 0) {
           handleChatFileSelected(e.dataTransfer.files[0]);
         }
       });
 
       document.getElementById('btnConfirmImport').addEventListener('click', async () => {
+        if (!isEditorMode()) {
+          closeModal('uploadModal');
+          openRoleModal();
+          return;
+        }
         if (state.pendingImportReels.length === 0) return;
 
         // Re-verify against current manifest to guarantee zero duplicates or overwrites
