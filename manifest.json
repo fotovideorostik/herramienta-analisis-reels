@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:09:41.506Z",
+  "lastUpdated": "2026-12-11T13:09:52.610Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -24,6 +24,11 @@
       "id": "bottom-funnel",
       "label": "Bottom funnel",
       "color": "purple"
+    },
+    {
+      "id": "video-a-pelo",
+      "label": "Video a pelo",
+      "color": "sky"
     }
   ],
   "reels": [
@@ -1795,10 +1800,12 @@
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "POV, muy facil de recrear, CERO edición",
       "reviewed": true,
-      "tags": [],
+      "tags": [
+        "video-a-pelo"
+      ],
       "metricsCheckedAt": "2026-12-11T12:15:07.829Z",
       "likes": 16000,
-      "updatedAt": "2026-12-11T13:09:40.592Z"
+      "updatedAt": "2026-12-11T13:09:51.693Z"
     },
     {
       "id": "reel_DgqO_pTTtbD",
