@@ -207,6 +207,14 @@
           <span>Todos los Reels</span>
           <span id="badgeAll" class="px-2 py-0.5 text-xs rounded-full bg-stone-200/80 dark:bg-stone-800 text-stone-700 dark:text-stone-300">0</span>
         </button>
+
+        <!-- Pestaña discreta para Reels eliminados (conservados en manifest.json) -->
+        <button data-tab="deleted" title="Archivo de Reels eliminados"
+          class="tab-btn group ml-auto flex items-center gap-1.5 px-2.5 py-3 text-xs font-medium border-b-2 border-transparent text-stone-400/75 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 opacity-65 hover:opacity-100 whitespace-nowrap transition-all">
+          <i data-lucide="archive-x" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Eliminados</span>
+          <span id="badgeDeleted" class="px-1.5 py-0.5 text-[10px] rounded-full bg-stone-200/60 dark:bg-stone-800/70 text-stone-500 dark:text-stone-400">0</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -264,6 +272,16 @@
                 class="sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#ff7b00]/15 text-[#c95d00] dark:text-[#ff9633] transition-all">
                 <span>Sin comentar primero</span>
                 <i data-lucide="check" class="sort-check w-4 h-4 text-[#ff7b00]"></i>
+              </button>
+              <button type="button" data-sort-value="likes_desc" data-sort-label="Más likes"
+                class="sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-studio-lightWell dark:hover:bg-studio-darkWell transition-all">
+                <span class="flex items-center gap-2"><i data-lucide="heart" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Más likes</span>
+                <i data-lucide="check" class="sort-check w-4 h-4 text-[#ff7b00] hidden"></i>
+              </button>
+              <button type="button" data-sort-value="views_desc" data-sort-label="Más visitas"
+                class="sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-studio-lightWell dark:hover:bg-studio-darkWell transition-all">
+                <span class="flex items-center gap-2"><i data-lucide="eye" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Más visitas</span>
+                <i data-lucide="check" class="sort-check w-4 h-4 text-[#ff7b00] hidden"></i>
               </button>
               <button type="button" data-sort-value="newest" data-sort-label="Reciente a antiguo"
                 class="sort-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 dark:text-stone-300 hover:bg-studio-lightWell dark:hover:bg-studio-darkWell transition-all">
@@ -1442,6 +1460,8 @@
             sender: currentSender,
             sharedAt: currentDateIso || new Date().toISOString(),
             importedAt: new Date().toISOString(),
+            likes: 0,
+            views: 0,
             comment: '',
             reviewed: false,
             tags: []
@@ -1458,43 +1478,96 @@
     }
 
     async function handleChatFileSelected(file) {
-      if (!file) return;
       if (!isEditorMode()) {
-        showToast('Solo los Editores de vídeos pueden importar chats.', 'warning');
+        showToast('Solo los Editores de vídeos pueden importar chats de WhatsApp.', 'warning');
         openRoleModal();
         return;
       }
 
-      // Sync latest manifest first so duplicate detection is 100% accurate
-      if (isGithubConfigured()) {
-        await fetchManifestFromGitHub(true);
-      }
+      if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target.result || '';
-        const summary = extractReelsFromChatText(text);
+      try {
+        if (isGithubConfigured()) {
+          await fetchManifestFromGitHub(true);
+        }
 
-        state.pendingImportReels = summary.newReels;
-        document.getElementById('statTotalFound').textContent = summary.totalDetected;
-        document.getElementById('statFilteredSid').textContent = summary.filteredExcluded;
-        document.getElementById('statDuplicates').textContent = summary.duplicateCount;
-        document.getElementById('statNewReels').textContent = summary.newReels.length;
+        const rawText = await file.text();
+        const result = extractReelsFromChatText(rawText);
 
+        document.getElementById('statTotalFound').textContent = result.totalDetected;
+        document.getElementById('statFilteredSid').textContent = result.filteredExcluded;
+        document.getElementById('statDuplicates').textContent = result.duplicateCount;
+        document.getElementById('statNewReels').textContent = result.newReels.length;
+
+        state.pendingImportReels = result.newReels;
         const previewBox = document.getElementById('parsePreviewBox');
         previewBox.classList.remove('hidden');
         lucide.createIcons({ nodes: [previewBox] });
-
-        if (summary.totalDetected === 0) {
-          showToast('No se encontraron enlaces de Reels de Instagram en este archivo.', 'warning');
-        }
-      };
-      reader.readAsText(file, 'utf-8');
+      } catch (err) {
+        console.error('Error leyendo archivo de chat:', err);
+        showToast(`No se pudo procesar el archivo: ${err.message}`, 'error');
+      }
     }
 
     // =========================================================================
-    // REEL ACTIONS (COMMENTS, TAGS, DELETION)
+    // REEL ACTIONS (COMMENTS, METRICS, TAGS, DELETION)
     // =========================================================================
+    function parseMetricValue(raw) {
+      if (typeof raw === 'number' && !isNaN(raw)) return Math.max(0, Math.round(raw));
+      const str = String(raw ?? '').trim().toLowerCase();
+      if (!str) return 0;
+
+      // Support shorthand suffixes like 2.2k, 2,2k, 1.5m
+      const suffixMatch = str.match(/^([\d.,]+)\s*([km])$/);
+      if (suffixMatch) {
+        const normalizedNum = parseFloat(suffixMatch[1].replace(',', '.'));
+        if (isNaN(normalizedNum)) return 0;
+        const multiplier = suffixMatch[2] === 'm' ? 1_000_000 : 1_000;
+        return Math.max(0, Math.round(normalizedNum * multiplier));
+      }
+
+      // Strip Spanish thousand separators (dots/spaces) and non-digits
+      const digitsOnly = str.replace(/[^\d]/g, '');
+      const parsed = parseInt(digitsOnly, 10);
+      return isNaN(parsed) ? 0 : Math.max(0, parsed);
+    }
+
+    function formatMetricCount(val) {
+      const num = Number(val) || 0;
+      return num.toLocaleString('es-ES');
+    }
+
+    function syncReelMetricInputs(reel) {
+      const likesInput = document.getElementById(`likesInput_${reel.shortcode}`);
+      const viewsInput = document.getElementById(`viewsInput_${reel.shortcode}`);
+      if (likesInput) {
+        reel.likes = parseMetricValue(likesInput.value);
+      }
+      if (viewsInput) {
+        reel.views = parseMetricValue(viewsInput.value);
+      }
+    }
+
+    async function saveReelMetrics(shortcode) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para guardar métricas.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      syncReelMetricInputs(reel);
+      reel.updatedAt = new Date().toISOString();
+
+      renderAll();
+      const saved = await pushManifestToGitHub(`Actualizar métricas en Reel ${shortcode}`);
+      if (saved || !isGithubConfigured()) {
+        showToast('Likes y visitas guardados correctamente.', 'success');
+      }
+    }
+
     async function saveReelReview(shortcode) {
       if (!isEditorMode()) {
         showToast('Desbloquea el modo Editor para guardar comentarios.', 'warning');
@@ -1508,6 +1581,7 @@
       const textarea = document.getElementById(`commentInput_${shortcode}`);
       if (!textarea) return;
 
+      syncReelMetricInputs(reel);
       const newComment = textarea.value.trim();
       reel.comment = newComment;
       reel.reviewed = newComment.length > 0 || (Array.isArray(reel.tags) && reel.tags.length > 0);
@@ -1520,16 +1594,19 @@
       }
     }
 
-    async function handleReelTagSelect(shortcode, tagId) {
-      if (!tagId) return;
+    async function handleReelTagSelect(shortcode, value) {
+      if (!value) return;
+      if (value === '__CREATE_NEW__') {
+        openTagManagerModal();
+        return;
+      }
+      await addTagToReel(shortcode, value);
+    }
+
+    async function addTagToReel(shortcode, tagId) {
       if (!isEditorMode()) {
         showToast('Desbloquea el modo Editor para asignar etiquetas.', 'warning');
         openRoleModal();
-        return;
-      }
-
-      if (tagId === '__CREATE_NEW__') {
-        openTagManagerModal();
         return;
       }
 
@@ -1537,13 +1614,14 @@
       if (!reel) return;
 
       if (!Array.isArray(reel.tags)) reel.tags = [];
-      if (!reel.tags.includes(tagId)) {
-        reel.tags.push(tagId);
-        reel.reviewed = true;
-        reel.updatedAt = new Date().toISOString();
-        renderAll();
-        await pushManifestToGitHub(`Añadir etiqueta a Reel ${shortcode}`);
-      }
+      if (reel.tags.includes(tagId)) return;
+
+      reel.tags.push(tagId);
+      reel.reviewed = true;
+      reel.updatedAt = new Date().toISOString();
+
+      renderAll();
+      await pushManifestToGitHub(`Añadir etiqueta en Reel ${shortcode}`);
     }
 
     async function removeTagFromReel(shortcode, tagId) {
@@ -1557,78 +1635,152 @@
       if (!reel || !Array.isArray(reel.tags)) return;
 
       reel.tags = reel.tags.filter((id) => id !== tagId);
-      reel.reviewed = (reel.comment && reel.comment.trim().length > 0) || reel.tags.length > 0;
+      const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
+      reel.reviewed = hasComment || reel.tags.length > 0;
       reel.updatedAt = new Date().toISOString();
 
       renderAll();
-      await pushManifestToGitHub(`Quitar etiqueta de Reel ${shortcode}`);
+      await pushManifestToGitHub(`Quitar etiqueta en Reel ${shortcode}`);
     }
 
     async function deleteReel(shortcode) {
       if (!isEditorMode()) {
-        showToast('Solo los Editores de vídeos pueden eliminar Reels.', 'warning');
+        showToast('Desbloquea el modo Editor para eliminar Reels.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      const confirmed = await showConfirmDialog(
+        'Mover Reel a eliminados',
+        `¿Deseas quitar el Reel #${shortcode} de las pestañas principales? Permanecerá guardado en manifest.json dentro de la pestaña de eliminados.`
+      );
+      if (!confirmed) return;
+
+      reel.deleted = true;
+      reel.deletedAt = new Date().toISOString();
+      reel.updatedAt = new Date().toISOString();
+      renderAll();
+
+      const saved = await pushManifestToGitHub(`Marcar Reel ${shortcode} como eliminado`);
+      if (saved || !isGithubConfigured()) {
+        showToast(`Reel #${shortcode} movido a eliminados (conservado en BD).`, 'info');
+      }
+    }
+
+    async function restoreReel(shortcode) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para restaurar Reels.', 'warning');
+        openRoleModal();
+        return;
+      }
+
+      const reel = state.manifest.reels.find((r) => r.shortcode === shortcode);
+      if (!reel) return;
+
+      reel.deleted = false;
+      delete reel.deletedAt;
+      reel.updatedAt = new Date().toISOString();
+      renderAll();
+
+      const saved = await pushManifestToGitHub(`Restaurar Reel ${shortcode}`);
+      if (saved || !isGithubConfigured()) {
+        showToast(`Reel #${shortcode} restaurado a las vistas principales.`, 'success');
+      }
+    }
+
+    async function permanentlyDeleteReel(shortcode) {
+      if (!isEditorMode()) {
+        showToast('Desbloquea el modo Editor para purgar Reels.', 'warning');
         openRoleModal();
         return;
       }
 
       const confirmed = await showConfirmDialog(
-        'Eliminar Reel',
-        `¿Seguro que deseas eliminar el Reel (${shortcode}) y su comentario de manifest.json?`
+        'Eliminar definitivamente',
+        `¿Seguro que deseas borrar permanentemente el Reel #${shortcode} de manifest.json? Esta acción no se puede deshacer.`
       );
       if (!confirmed) return;
 
       state.manifest.reels = state.manifest.reels.filter((r) => r.shortcode !== shortcode);
       renderAll();
-      const saved = await pushManifestToGitHub(`Eliminar Reel ${shortcode}`);
+
+      const saved = await pushManifestToGitHub(`Eliminar definitivamente Reel ${shortcode}`);
       if (saved || !isGithubConfigured()) {
-        showToast('Reel eliminado de la base de datos.', 'info');
+        showToast(`Reel #${shortcode} eliminado definitivamente de la base de datos.`, 'info');
       }
     }
 
     // =========================================================================
-    // TAG MANAGER MODAL & FILTER BAR
+    // TAG MANAGER & FILTERING HELPERS
     // =========================================================================
     function openTagManagerModal() {
+      const form = document.getElementById('newTagForm');
+      if (form) {
+        if (isEditorMode()) {
+          form.classList.remove('hidden');
+        } else {
+          form.classList.add('hidden');
+        }
+      }
       renderTagManagerList();
       openModal('tagManagerModal');
     }
 
     function renderTagManagerList() {
-      const list = document.getElementById('tagManagerList');
-      if (!list) return;
+      const listEl = document.getElementById('tagManagerList');
+      if (!listEl) return;
 
-      list.innerHTML = state.manifest.tags
+      const defaultIds = new Set(DEFAULT_TAGS.map((t) => t.id));
+      listEl.innerHTML = state.manifest.tags
         .map((tag) => {
-          const style = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
-          const isDefault = DEFAULT_TAGS.some((d) => d.id === tag.id);
+          const colorClass = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
+          const usageCount = state.manifest.reels.filter(
+            (r) => !r.deleted && Array.isArray(r.tags) && r.tags.includes(tag.id)
+          ).length;
+          const isDefault = defaultIds.has(tag.id);
+
           return `
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${style}">
-                ${escapeHtml(tag.label)}
-              </span>
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-studio-lightWell/50 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2.5 py-1 rounded-xl text-xs font-semibold border truncate ${colorClass}">
+                  ${escapeHtml(tag.label)}
+                </span>
+                <span class="text-[11px] text-stone-500 dark:text-stone-400 shrink-0">
+                  (${usageCount})
+                </span>
+              </div>
               ${
-                isDefault
-                  ? '<span class="text-[10px] font-semibold uppercase tracking-wider text-stone-400">Por defecto</span>'
-                  : isEditorMode()
-                  ? `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-all" title="Eliminar etiqueta">
-                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                !isDefault && isEditorMode()
+                  ? `<button type="button" onclick="deleteGlobalTag('${escapeHtml(tag.id)}')"
+                       class="p-1.5 rounded-xl text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                       title="Eliminar etiqueta">
+                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                      </button>`
-                  : '<span class="text-[10px] text-stone-400">Solo editor</span>'
+                  : `<span class="text-[10px] uppercase tracking-wider font-semibold text-stone-400 px-2">
+                       ${isDefault ? 'Base' : 'Solo lectura'}
+                     </span>`
               }
             </div>
           `;
         })
         .join('');
 
-      lucide.createIcons({ nodes: [list] });
+      lucide.createIcons({ nodes: [listEl] });
     }
 
     async function deleteGlobalTag(tagId) {
-      if (!isEditorMode()) {
-        showToast('Desbloquea el modo Editor para eliminar etiquetas.', 'warning');
-        openRoleModal();
-        return;
-      }
+      if (!isEditorMode()) return;
+      const tagObj = state.manifest.tags.find((t) => t.id === tagId);
+      if (!tagObj) return;
+
+      const confirmed = await showConfirmDialog(
+        'Eliminar etiqueta',
+        `¿Deseas eliminar la etiqueta "${tagObj.label}"? Se quitará de todos los Reels que la tengan asignada.`
+      );
+      if (!confirmed) return;
 
       state.manifest.tags = state.manifest.tags.filter((t) => t.id !== tagId);
       state.filters.selectedTags = state.filters.selectedTags.filter((id) => id !== tagId);
@@ -1640,14 +1792,18 @@
 
       renderTagManagerList();
       renderAll();
-      await pushManifestToGitHub(`Eliminar etiqueta ${tagId}`);
+      const saved = await pushManifestToGitHub(`Eliminar etiqueta "${tagObj.label}"`);
+      if (saved || !isGithubConfigured()) {
+        showToast(`Etiqueta "${tagObj.label}" eliminada.`, 'info');
+      }
     }
 
     function toggleFilterTag(tagId) {
-      if (state.filters.selectedTags.includes(tagId)) {
-        state.filters.selectedTags = state.filters.selectedTags.filter((id) => id !== tagId);
-      } else {
+      const idx = state.filters.selectedTags.indexOf(tagId);
+      if (idx === -1) {
         state.filters.selectedTags.push(tagId);
+      } else {
+        state.filters.selectedTags.splice(idx, 1);
       }
       state.paginationLimit = 10;
       renderAll();
@@ -1660,8 +1816,8 @@
     }
 
     function resetFilters() {
-      state.filters.searchQuery = '';
       state.filters.selectedTags = [];
+      state.filters.searchQuery = '';
       const searchInput = document.getElementById('searchInput');
       if (searchInput) searchInput.value = '';
       state.paginationLimit = 10;
@@ -1672,67 +1828,88 @@
       const container = document.getElementById('tagFilterContainer');
       if (!container) return;
 
-      const allSelected = state.filters.selectedTags.length === 0;
-      const allBtn = `
-        <button type="button" onclick="clearTagFilters()"
-          class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
-            allSelected
-              ? 'bg-[#ff7b00] text-stone-950 border-[#ff7b00] shadow-sm'
-              : 'bg-studio-lightWell/60 dark:bg-studio-darkWell text-stone-600 dark:text-stone-300 border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00]'
-          }">
-          Todas
-        </button>
-      `;
-
-      const tagButtons = state.manifest.tags
+      const pillsHtml = state.manifest.tags
         .map((tag) => {
-          const active = state.filters.selectedTags.includes(tag.id);
-          const colorStyle = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
+          const isSelected = state.filters.selectedTags.includes(tag.id);
+          const baseColor = TAG_COLOR_STYLES[tag.color] || TAG_COLOR_STYLES.amber;
+          const activeClass = isSelected
+            ? 'ring-2 ring-[#ff7b00] shadow-sm scale-[1.02]'
+            : 'opacity-80 hover:opacity-100';
+
           return `
             <button type="button" onclick="toggleFilterTag('${escapeHtml(tag.id)}')"
-              class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
-                active
-                  ? `${colorStyle} ring-2 ring-[#ff7b00] shadow-sm`
-                  : 'bg-studio-lightWell/60 dark:bg-studio-darkWell text-stone-600 dark:text-stone-300 border-studio-lightBorder dark:border-studio-darkBorder hover:border-[#ff7b00]'
-              }">
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold border transition-all ${baseColor} ${activeClass}">
+              ${isSelected ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
               <span>${escapeHtml(tag.label)}</span>
-              ${active ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
             </button>
           `;
         })
         .join('');
 
-      container.innerHTML = allBtn + tagButtons;
+      const clearBtn =
+        state.filters.selectedTags.length > 0
+          ? `<button type="button" onclick="clearTagFilters()"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white bg-stone-200/70 dark:bg-stone-800 transition-all">
+               <i data-lucide="x" class="w-3 h-3"></i> Limpiar
+             </button>`
+          : '';
+
+      container.innerHTML = pillsHtml + clearBtn;
       lucide.createIcons({ nodes: [container] });
     }
 
-    // =========================================================================
-    // FILTERING, SORTING & FEED RENDERING
-    // =========================================================================
-    function getFilteredAndSortedReels() {
-      let list = [...state.manifest.reels];
+    function updateTabBadges() {
+      const allReels = state.manifest.reels || [];
+      const activeReels = allReels.filter((r) => !r.deleted);
+      const deletedReels = allReels.filter((r) => Boolean(r.deleted));
+      const commentedCount = activeReels.filter(
+        (r) => r.comment && r.comment.trim().length > 0
+      ).length;
 
-      // 1. Tab filter
-      if (state.activeTab === 'commented') {
-        list = list.filter((r) => r.comment && r.comment.trim().length > 0);
+      const bReviews = document.getElementById('badgeReviews');
+      const bCommented = document.getElementById('badgeCommented');
+      const bAll = document.getElementById('badgeAll');
+      const bDeleted = document.getElementById('badgeDeleted');
+
+      if (bReviews) bReviews.textContent = activeReels.length;
+      if (bCommented) bCommented.textContent = commentedCount;
+      if (bAll) bAll.textContent = activeReels.length;
+      if (bDeleted) bDeleted.textContent = deletedReels.length;
+    }
+
+    function getFilteredAndSortedReels() {
+      let list = [...(state.manifest.reels || [])];
+
+      // 1. Filter by active tab (strictly isolate deleted reels from all other tabs)
+      if (state.activeTab === 'deleted') {
+        list = list.filter((r) => Boolean(r.deleted));
+      } else {
+        list = list.filter((r) => !r.deleted);
+        if (state.activeTab === 'commented') {
+          list = list.filter((r) => r.comment && r.comment.trim().length > 0);
+        }
       }
 
-      // 2. Tag filter (AND logic: reel must include all selected filter tags)
+      // 2. Filter by selected tags (must match all selected tags)
       if (state.filters.selectedTags.length > 0) {
         list = list.filter((r) => {
           const rTags = Array.isArray(r.tags) ? r.tags : [];
-          return state.filters.selectedTags.every((tId) => rTags.includes(tId));
+          return state.filters.selectedTags.every((tagId) => rTags.includes(tagId));
         });
       }
 
-      // 3. Search query filter
+      // 3. Filter by search query
       const q = state.filters.searchQuery.trim().toLowerCase();
       if (q) {
         list = list.filter((r) => {
-          const inComment = (r.comment || '').toLowerCase().includes(q);
-          const inSender = (r.sender || '').toLowerCase().includes(q);
-          const inCode = (r.shortcode || '').toLowerCase().includes(q);
-          return inComment || inSender || inCode;
+          const tagLabels = (Array.isArray(r.tags) ? r.tags : [])
+            .map((id) => {
+              const found = state.manifest.tags.find((t) => t.id === id);
+              return found ? found.label : '';
+            })
+            .join(' ');
+          const haystack = `${r.shortcode || ''} ${r.sender || ''} ${r.comment || ''} ${tagLabels}`.toLowerCase();
+          return haystack.includes(q);
         });
       }
 
@@ -1743,7 +1920,19 @@
         const bCommented = Boolean(b.comment && b.comment.trim().length > 0);
         const aTime = new Date(a.sharedAt || a.importedAt || 0).getTime();
         const bTime = new Date(b.sharedAt || b.importedAt || 0).getTime();
+        const aLikes = Number(a.likes) || 0;
+        const bLikes = Number(b.likes) || 0;
+        const aViews = Number(a.views) || 0;
+        const bViews = Number(b.views) || 0;
 
+        if (sortBy === 'likes_desc') {
+          if (bLikes !== aLikes) return bLikes - aLikes;
+          return bTime - aTime;
+        }
+        if (sortBy === 'views_desc') {
+          if (bViews !== aViews) return bViews - aViews;
+          return bTime - aTime;
+        }
         if (sortBy === 'uncommented_first') {
           if (aCommented !== bCommented) return aCommented ? 1 : -1;
           return bTime - aTime;
@@ -1762,15 +1951,9 @@
       return list;
     }
 
-    function updateTabBadges() {
-      const total = state.manifest.reels.length;
-      const commented = state.manifest.reels.filter((r) => r.comment && r.comment.trim().length > 0).length;
-
-      document.getElementById('badgeReviews').textContent = total;
-      document.getElementById('badgeCommented').textContent = commented;
-      document.getElementById('badgeAll').textContent = total;
-    }
-
+    // =========================================================================
+    // REEL CARD RENDERING & LAZY INSTAGRAM EMBEDS
+    // =========================================================================
     function formatDisplayDate(isoStr) {
       if (!isoStr) return 'Fecha desconocida';
       const d = new Date(isoStr);
@@ -1778,7 +1961,9 @@
       return d.toLocaleDateString('es-ES', {
         day: '2-digit',
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
       });
     }
 
@@ -1788,53 +1973,60 @@
       wrapper.classList.toggle('dim-ambient');
     }
 
-    let lazyIframeObserver = null;
+    let reelEmbedObserver = null;
+
+    function mountReelIframe(wrapper) {
+      if (!wrapper || wrapper.dataset.loaded === 'true') return;
+      const embedUrl = wrapper.dataset.embedUrl;
+      if (!embedUrl) return;
+
+      wrapper.dataset.loaded = 'true';
+      wrapper.innerHTML = `
+        <iframe
+          src="${escapeHtml(embedUrl)}"
+          title="Reproductor de Instagram Reel"
+          allowtransparency="true"
+          allowfullscreen="true"
+          scrolling="no"
+          loading="lazy">
+        </iframe>
+      `;
+    }
 
     function initLazyIframes() {
-      if (lazyIframeObserver) {
-        lazyIframeObserver.disconnect();
-      }
       const wrappers = document.querySelectorAll('.reel-iframe-wrapper[data-embed-url]');
+      if (!wrappers.length) return;
+
+      if (reelEmbedObserver) {
+        reelEmbedObserver.disconnect();
+      }
+
       if (!('IntersectionObserver' in window)) {
         wrappers.forEach((w) => mountReelIframe(w));
         return;
       }
 
-      lazyIframeObserver = new IntersectionObserver(
-        (entries) => {
+      reelEmbedObserver = new IntersectionObserver(
+        (entries, obs) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               mountReelIframe(entry.target);
-              lazyIframeObserver.unobserve(entry.target);
+              obs.unobserve(entry.target);
             }
           });
         },
-        { rootMargin: '300px 0px' }
+        { rootMargin: '350px 0px' }
       );
 
-      wrappers.forEach((w) => lazyIframeObserver.observe(w));
-    }
-
-    function mountReelIframe(wrapper) {
-      if (wrapper.dataset.loaded === 'true') return;
-      const url = wrapper.dataset.embedUrl;
-      wrapper.dataset.loaded = 'true';
-      wrapper.innerHTML = `
-        <iframe
-          src="${escapeHtml(url)}"
-          allowtransparency="true"
-          allowfullscreen="true"
-          scrolling="no"
-          loading="lazy"
-          title="Reproductor de Instagram Reel">
-        </iframe>
-      `;
+      wrappers.forEach((w) => reelEmbedObserver.observe(w));
     }
 
     function renderReelCard(reel) {
       const hasComment = Boolean(reel.comment && reel.comment.trim().length > 0);
       const assignedTagIds = Array.isArray(reel.tags) ? reel.tags : [];
       const embedUrl = `https://www.instagram.com/reel/${encodeURIComponent(reel.shortcode)}/embed/`;
+      const likesVal = Number(reel.likes) || 0;
+      const viewsVal = Number(reel.views) || 0;
 
       const assignedBadges = assignedTagIds
         .map((tId) => {
@@ -1865,9 +2057,9 @@
         <article class="rounded-3xl bg-studio-lightCard dark:bg-studio-darkCard border border-studio-lightBorder dark:border-studio-darkBorder shadow-sm overflow-hidden transition-all">
           <div class="grid grid-cols-1 lg:grid-cols-12">
 
-            <!-- LEFT COLUMN: EMBEDDED INSTAGRAM REEL PLAYER -->
-            <div class="lg:col-span-5 xl:col-span-4 p-4 sm:p-5 bg-studio-lightWell/65 dark:bg-studio-darkWell border-b lg:border-b-0 lg:border-r border-studio-lightBorder dark:border-studio-darkBorder flex flex-col items-center justify-between gap-3">
-              <div class="w-full flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+            <!-- LEFT COLUMN: EMBEDDED INSTAGRAM REEL PLAYER (Maximized viewport) -->
+            <div class="lg:col-span-5 p-2.5 sm:p-3.5 bg-studio-lightWell/65 dark:bg-studio-darkWell border-b lg:border-b-0 lg:border-r border-studio-lightBorder dark:border-studio-darkBorder flex flex-col items-center justify-between gap-2.5">
+              <div class="w-full flex items-center justify-between px-1 text-xs text-stone-500 dark:text-stone-400">
                 <span class="font-mono font-semibold text-stone-700 dark:text-stone-300">#${escapeHtml(reel.shortcode)}</span>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="toggleReelAmbient('${escapeHtml(reel.shortcode)}')"
@@ -1883,10 +2075,10 @@
                 </div>
               </div>
 
-              <!-- 9:16 Adaptive Studio Frame -->
+              <!-- 9:16 Adaptive Studio Frame (Expanded height & width so video fills container) -->
               <div id="reelWrapper_${escapeHtml(reel.shortcode)}"
                 data-embed-url="${escapeHtml(embedUrl)}"
-                class="reel-iframe-wrapper dim-ambient w-full max-w-[340px] h-[540px] rounded-2xl bg-[#12100e] border border-studio-lightBorder dark:border-stone-800 overflow-hidden flex items-center justify-center shadow-inner">
+                class="reel-iframe-wrapper dim-ambient w-full max-w-[430px] h-[660px] sm:h-[710px] rounded-2xl bg-[#12100e] border border-studio-lightBorder dark:border-stone-800 overflow-hidden flex items-center justify-center shadow-inner">
                 <div class="text-center p-6 space-y-2">
                   <div class="w-10 h-10 rounded-xl bg-[#ff7b00]/20 text-[#ff7b00] flex items-center justify-center mx-auto animate-pulse">
                     <i data-lucide="play" class="w-5 h-5"></i>
@@ -1896,8 +2088,8 @@
               </div>
             </div>
 
-            <!-- RIGHT COLUMN: EDITORIAL REVIEW, TAGS & METADATA -->
-            <div class="lg:col-span-7 xl:col-span-8 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <!-- RIGHT COLUMN: EDITORIAL REVIEW, METRICS, TAGS & METADATA -->
+            <div class="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-5">
               <div class="space-y-5">
 
                 <!-- Card Top Metadata Header -->
@@ -1915,7 +2107,11 @@
 
                   <div class="flex items-center gap-2">
                     ${
-                      hasComment
+                      reel.deleted
+                        ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                             <i data-lucide="archive-x" class="w-3.5 h-3.5"></i> Eliminado
+                           </span>`
+                        : hasComment
                         ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Comentado
                            </span>`
@@ -1925,14 +2121,72 @@
                     }
                     ${
                       isEditorMode()
-                        ? `<button type="button" onclick="deleteReel('${escapeHtml(reel.shortcode)}')"
-                             class="p-1.5 rounded-xl text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
-                             title="Eliminar Reel">
-                             <i data-lucide="trash-2" class="w-4 h-4"></i>
-                           </button>`
+                        ? reel.deleted
+                          ? `<button type="button" onclick="restoreReel('${escapeHtml(reel.shortcode)}')"
+                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-all"
+                               title="Restaurar Reel a las pestañas principales">
+                               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                               <span>Restaurar</span>
+                             </button>
+                             <button type="button" onclick="permanentlyDeleteReel('${escapeHtml(reel.shortcode)}')"
+                               class="p-1.5 rounded-xl text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                               title="Eliminar definitivamente de manifest.json">
+                               <i data-lucide="trash-2" class="w-4 h-4"></i>
+                             </button>`
+                          : `<button type="button" onclick="deleteReel('${escapeHtml(reel.shortcode)}')"
+                               class="p-1.5 rounded-xl text-stone-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all"
+                               title="Mover Reel a eliminados">
+                               <i data-lucide="trash-2" class="w-4 h-4"></i>
+                             </button>`
                         : ''
                     }
                   </div>
+                </div>
+
+                <!-- Metrics Section (Likes & Visitas for Sorting) -->
+                <div class="space-y-2">
+                  <label class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#ff7b00]"></i> Métricas del Reel (Likes y Visitas)
+                  </label>
+
+                  ${
+                    isEditorMode()
+                      ? `<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                           <div class="sm:col-span-5 relative">
+                             <i data-lucide="heart" class="w-4 h-4 text-[#ff7b00] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                             <input id="likesInput_${escapeHtml(reel.shortcode)}" type="text" inputmode="numeric"
+                               value="${likesVal > 0 ? escapeHtml(likesVal) : ''}"
+                               placeholder="Likes (ej. 2210 o 2.2k)"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();saveReelMetrics('${escapeHtml(reel.shortcode)}');}"
+                               class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none focus:ring-2 focus:ring-[#ff7b00] transition-all" />
+                           </div>
+                           <div class="sm:col-span-5 relative">
+                             <i data-lucide="eye" class="w-4 h-4 text-[#ff7b00] absolute left-3 top-1/2 -translate-y-1/2"></i>
+                             <input id="viewsInput_${escapeHtml(reel.shortcode)}" type="text" inputmode="numeric"
+                               value="${viewsVal > 0 ? escapeHtml(viewsVal) : ''}"
+                               placeholder="Visitas (ej. 45000 o 45k)"
+                               onkeydown="if(event.key==='Enter'){event.preventDefault();saveReelMetrics('${escapeHtml(reel.shortcode)}');}"
+                               class="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-studio-lightWell/60 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder focus:outline-none focus:ring-2 focus:ring-[#ff7b00] transition-all" />
+                           </div>
+                           <div class="sm:col-span-2">
+                             <button type="button" onclick="saveReelMetrics('${escapeHtml(reel.shortcode)}')"
+                               class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-stone-200/80 hover:bg-[#ff7b00] dark:bg-stone-800 dark:hover:bg-[#ff7b00] text-stone-800 dark:text-stone-100 hover:text-stone-950 transition-all"
+                               title="Guardar likes y visitas">
+                               OK
+                             </button>
+                           </div>
+                         </div>`
+                      : `<div class="flex flex-wrap items-center gap-2.5">
+                           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-200 tabular-nums">
+                             <i data-lucide="heart" class="w-3.5 h-3.5 text-[#ff7b00]"></i>
+                             <span>${escapeHtml(formatMetricCount(likesVal))} Me gusta</span>
+                           </span>
+                           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-studio-lightWell/70 dark:bg-studio-darkWell border border-studio-lightBorder dark:border-studio-darkBorder text-stone-700 dark:text-stone-200 tabular-nums">
+                             <i data-lucide="eye" class="w-3.5 h-3.5 text-[#ff7b00]"></i>
+                             <span>${escapeHtml(formatMetricCount(viewsVal))} Visitas</span>
+                           </span>
+                         </div>`
+                  }
                 </div>
 
                 <!-- Tags Assignment Section -->
@@ -1987,7 +2241,13 @@
               <!-- Card Footer Actions -->
               <div class="pt-3 border-t border-studio-lightBorder/80 dark:border-studio-darkBorder flex flex-wrap items-center justify-between gap-3">
                 <span class="text-[11px] text-stone-400">
-                  ${reel.updatedAt ? `Última edición: ${escapeHtml(formatDisplayDate(reel.updatedAt))}` : 'Listo para revisión'}
+                  ${
+                    reel.deleted && reel.deletedAt
+                      ? `Eliminado el: ${escapeHtml(formatDisplayDate(reel.deletedAt))}`
+                      : reel.updatedAt
+                      ? `Última edición: ${escapeHtml(formatDisplayDate(reel.updatedAt))}`
+                      : 'Listo para revisión'
+                  }
                 </span>
 
                 ${
@@ -2017,15 +2277,31 @@
 
       const viewTitle = document.getElementById('viewTitle');
       const viewSubtitle = document.getElementById('viewSubtitle');
+      const emptyStateDesc = document.getElementById('emptyStateDesc');
       if (state.activeTab === 'reviews') {
         viewTitle.textContent = 'Revisión de Reels';
         viewSubtitle.textContent = 'Visualiza cada Reel, añade etiquetas y guarda tus comentarios directamente en el manifest.';
+        if (emptyStateDesc) {
+          emptyStateDesc.innerHTML = 'Importa un archivo <code class="font-mono">.txt</code> exportado de WhatsApp para extraer automáticamente todos los Reels de Instagram (excluyendo los de SIT Granollers).';
+        }
       } else if (state.activeTab === 'commented') {
         viewTitle.textContent = 'Reels Comentados';
         viewSubtitle.textContent = 'Listado exclusivo de Reels que ya cuentan con notas o revisión del editor.';
+        if (emptyStateDesc) {
+          emptyStateDesc.textContent = 'Aún no hay Reels comentados con los filtros actuales.';
+        }
+      } else if (state.activeTab === 'deleted') {
+        viewTitle.textContent = 'Reels Eliminados';
+        viewSubtitle.textContent = 'Archivo de Reels descartados. Permanecen guardados en manifest.json y ocultos en todas las demás pestañas.';
+        if (emptyStateDesc) {
+          emptyStateDesc.textContent = 'No hay ningún Reel en la papelera. Los Reels eliminados desde las demás pestañas aparecerán aquí guardados.';
+        }
       } else {
         viewTitle.textContent = 'Base de Datos Completa';
-        viewSubtitle.textContent = 'Todos los Reels almacenados en manifest.json (excluyendo SIT Granollers).';
+        viewSubtitle.textContent = 'Todos los Reels activos almacenados en manifest.json (excluyendo SIT Granollers y eliminados).';
+        if (emptyStateDesc) {
+          emptyStateDesc.innerHTML = 'Importa un archivo <code class="font-mono">.txt</code> exportado de WhatsApp para extraer automáticamente todos los Reels de Instagram (excluyendo los de SIT Granollers).';
+        }
       }
 
       const filtered = getFilteredAndSortedReels();
@@ -2204,12 +2480,15 @@
           state.paginationLimit = 10;
 
           document.querySelectorAll('.tab-btn').forEach((b) => {
+            const isDeletedTab = b.dataset.tab === 'deleted';
             if (b.dataset.tab === targetTab) {
-              b.className =
-                'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-[#ff7b00] text-[#c95d00] dark:text-[#ff7b00] whitespace-nowrap transition-all';
+              b.className = isDeletedTab
+                ? 'tab-btn group ml-auto flex items-center gap-1.5 px-2.5 py-3 text-xs font-bold border-b-2 border-rose-500 text-rose-600 dark:text-rose-400 opacity-100 whitespace-nowrap transition-all'
+                : 'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 border-[#ff7b00] text-[#c95d00] dark:text-[#ff7b00] whitespace-nowrap transition-all';
             } else {
-              b.className =
-                'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200 whitespace-nowrap transition-all';
+              b.className = isDeletedTab
+                ? 'tab-btn group ml-auto flex items-center gap-1.5 px-2.5 py-3 text-xs font-medium border-b-2 border-transparent text-stone-400/75 hover:text-stone-600 dark:text-stone-500 dark:hover:text-stone-300 opacity-65 hover:opacity-100 whitespace-nowrap transition-all'
+                : 'tab-btn group flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200 whitespace-nowrap transition-all';
             }
           });
 
