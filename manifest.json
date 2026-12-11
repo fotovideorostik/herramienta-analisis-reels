@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:15:29.889Z",
+  "lastUpdated": "2026-12-11T14:46:07.620Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1890,7 +1890,8 @@
       ],
       "metricsCheckedAt": "2026-12-11T12:15:01.896Z",
       "likes": 1,
-      "updatedAt": "2026-12-11T13:09:02.201Z"
+      "updatedAt": "2026-12-11T14:46:06.641Z",
+      "guestComment": "prueba de nota"
     }
   ]
 }
