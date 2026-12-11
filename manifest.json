@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T12:32:18.313Z",
+  "lastUpdated": "2026-12-11T12:46:35.011Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1834,14 +1834,14 @@
       "sender": "S. I. T. Granollers | Instalación de Aire Acondicionado y",
       "sharedAt": "2026-12-10T19:03:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
-      "comment": "",
+      "comment": "Gancho: Frase opinionada seguido de corte al resumen del vid anterior\nMuchos cortes de planos en B al principio\nEdicion con IA mientras da una explicación de cómo va a plantear el diseño.",
       "reviewed": true,
       "tags": [
         "necesita-desarrollo"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:01.896Z",
       "likes": 1,
-      "updatedAt": "2026-12-11T12:32:18.309Z"
+      "updatedAt": "2026-12-11T12:46:34.101Z"
     }
   ]
 }
