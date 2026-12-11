@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:09:55.194Z",
+  "lastUpdated": "2026-12-11T13:09:57.895Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1802,11 +1802,12 @@
       "reviewed": true,
       "tags": [
         "video-a-pelo",
-        "top-of-funnel"
+        "top-of-funnel",
+        "factible"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:07.829Z",
       "likes": 16000,
-      "updatedAt": "2026-12-11T13:09:54.278Z"
+      "updatedAt": "2026-12-11T13:09:56.972Z"
     },
     {
       "id": "reel_DgqO_pTTtbD",
