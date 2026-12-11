@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T13:13:36.635Z",
+  "lastUpdated": "2026-12-11T13:14:06.235Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1758,7 +1758,7 @@
       "sender": "S. I. T. Granollers | Instalación de Aire Acondicionado y",
       "sharedAt": "2026-12-06T11:24:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
-      "comment": "",
+      "comment": "Tomar nota para empezar algunos videos explicativos o de contar microhistorias",
       "reviewed": true,
       "tags": [
         "tips-tricks",
@@ -1766,7 +1766,7 @@
       ],
       "metricsCheckedAt": "2026-12-11T12:15:13.778Z",
       "likes": 8,
-      "updatedAt": "2026-12-11T13:13:35.712Z"
+      "updatedAt": "2026-12-11T13:14:05.243Z"
     },
     {
       "id": "reel_DdFdFiavMJ0",
