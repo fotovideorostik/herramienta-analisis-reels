@@ -1520,15 +1520,27 @@
       const str = String(rawStr ?? '').trim().toLowerCase();
       if (!str) return null;
 
-      const suffixMatch = str.match(/^([\d.,]+)\s*(k|mil|m|mill|millones?)\b/i);
+      // Handle abbreviated units: "14.5K", "14,5 mil", "1.2M", "1,2 mill"
+      const suffixMatch = str.match(/^([\d.,]+)\s*(?:de\s+)?(k|mil|m|mill|millones?)\b/i);
       if (suffixMatch) {
-        const normalized = parseFloat(suffixMatch[1].replace(',', '.'));
+        let numPart = suffixMatch[1].trim();
+        if (numPart.includes(',') && numPart.includes('.')) {
+          if (numPart.lastIndexOf(',') > numPart.lastIndexOf('.')) {
+            numPart = numPart.replace(/\./g, '').replace(',', '.');
+          } else {
+            numPart = numPart.replace(/,/g, '');
+          }
+        } else if (numPart.includes(',')) {
+          numPart = numPart.replace(',', '.');
+        }
+        const normalized = parseFloat(numPart);
         if (isNaN(normalized) || normalized < 0) return null;
         const unit = suffixMatch[2].toLowerCase();
         const multiplier = unit.startsWith('m') && unit !== 'mil' ? 1_000_000 : 1_000;
         return Math.round(normalized * multiplier);
       }
 
+      // Plain integer with optional thousands separators ("2,210" or "2.210")
       const digitsOnly = str.replace(/[^\d]/g, '');
       if (!digitsOnly) return null;
       const parsed = parseInt(digitsOnly, 10);
@@ -1545,31 +1557,14 @@
       let likes = null;
       let views = null;
 
-      const likeMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill))?)\s*(?:me gusta|likes?)\b/i);
-      if (likeMatch) {
-        likes = parseDetectedMetric(likeMatch[1]);
-      }
-
-      const viewMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill))?)\s*(?:reproducciones|visualizaciones|views?|plays?)\b/i);
-      if (viewMatch) {
-        views = parseDetectedMetric(viewMatch[1]);
-      }
-
-      return { likes, views };
-    }
-
-    function extractMetricsFromHtml(html) {
-      if (!html) return { likes: null, views: null };
-      let likes = null;
-      let views = null;
-
+      // 1. Check embedded JSON counters if present
       const jsonLikePatterns = [
         /"edge_media_preview_like"\s*:\s*\{\s*"count"\s*:\s*(\d+)/,
         /"edge_liked_by"\s*:\s*\{\s*"count"\s*:\s*(\d+)/,
         /"like_count"\s*:\s*(\d+)/
       ];
       for (const rx of jsonLikePatterns) {
-        const m = html.match(rx);
+        const m = text.match(rx);
         if (m && m[1]) {
           const val = parseInt(m[1], 10);
           if (!isNaN(val) && val >= 0) {
@@ -1587,7 +1582,7 @@
         /"view_count"\s*:\s*(\d+)/
       ];
       for (const rx of jsonViewPatterns) {
-        const m = html.match(rx);
+        const m = text.match(rx);
         if (m && m[1]) {
           const val = parseInt(m[1], 10);
           if (!isNaN(val) && val >= 0) {
@@ -1597,59 +1592,81 @@
         }
       }
 
-      if (likes === null || views === null) {
-        const plainText = html
-          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-          .replace(/<[^>]+>/g, ' ')
-          .replace(/&nbsp;/gi, ' ')
-          .replace(/\s+/g, ' ');
+      // 2. Match OpenGraph & rendered UI strings ("2,210 likes", "14,5 mil Me gusta", "54.2K views", "48 mil reproducciones")
+      if (likes === null) {
+        const likeMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:me\s*gusta|likes?)\b/i);
+        if (likeMatch) {
+          likes = parseDetectedMetric(likeMatch[1]);
+        }
+      }
 
-        const textMetrics = extractMetricsFromText(plainText);
-        if (likes === null && textMetrics.likes !== null) likes = textMetrics.likes;
-        if (views === null && textMetrics.views !== null) views = textMetrics.views;
+      if (views === null) {
+        const viewMatch = text.match(/([\d.,]+(?:\s*(?:k|mil|m|mill|millones?))?)\s*(?:de\s+)?(?:reproducciones|visualizaciones|views?|plays?)\b/i);
+        if (viewMatch) {
+          views = parseDetectedMetric(viewMatch[1]);
+        }
       }
 
       return { likes, views };
     }
 
-    async function fetchReelHtmlViaProxy(shortcode) {
-      const targets = [
-        `https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/embed/captioned/`,
-        `https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/`
-      ];
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 7500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
-      for (const targetUrl of targets) {
-        const proxyEndpoints = [
-          async () => {
-            const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
-            if (!r.ok) return null;
-            const j = await r.json();
-            return j && j.contents ? j.contents : null;
-          },
-          async () => {
-            const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`);
-            if (!r.ok) return null;
-            return await r.text();
+    async function fetchReelMetricsAutomatically(shortcode) {
+      const reelUrl = `https://www.instagram.com/reel/${encodeURIComponent(shortcode)}/`;
+      let likes = null;
+      let views = null;
+
+      // Source 1: CORS-native Microlink OpenGraph metadata API (fast JSON)
+      try {
+        const mlRes = await fetchWithTimeout(
+          `https://api.microlink.io/?url=${encodeURIComponent(reelUrl)}`,
+          { headers: { 'Accept': 'application/json' } },
+          7000
+        );
+        if (mlRes.ok) {
+          const mlJson = await mlRes.json();
+          if (mlJson && mlJson.status === 'success' && mlJson.data) {
+            const combinedMeta = `${mlJson.data.title || ''} ${mlJson.data.description || ''}`;
+            const parsedMeta = extractMetricsFromText(combinedMeta);
+            if (parsedMeta.likes !== null) likes = parsedMeta.likes;
+            if (parsedMeta.views !== null) views = parsedMeta.views;
           }
-        ];
+        }
+      } catch (_) {
+        // Fallback to headless reader if timed out or unavailable
+      }
 
-        for (const fetchFn of proxyEndpoints) {
-          try {
-            const html = await fetchFn();
-            if (html && html.length > 200) {
-              const parsed = extractMetricsFromHtml(html);
-              if (parsed.likes !== null || parsed.views !== null) {
-                return parsed;
-              }
+      // Source 2: CORS-native Jina Reader (renders page text to capture plays/views & likes)
+      if (likes === null || views === null) {
+        try {
+          const jinaRes = await fetchWithTimeout(
+            `https://r.jina.ai/${reelUrl}`,
+            { headers: { 'Accept': 'text/plain', 'X-Return-Format': 'text' } },
+            8500
+          );
+          if (jinaRes.ok) {
+            const pageText = await jinaRes.text();
+            if (pageText && pageText.length > 50) {
+              const parsedPage = extractMetricsFromText(pageText);
+              if (likes === null && parsedPage.likes !== null) likes = parsedPage.likes;
+              if (views === null && parsedPage.views !== null) views = parsedPage.views;
             }
-          } catch (_) {
-            // Try next endpoint silently
           }
+        } catch (_) {
+          // Ignore network timeout silently
         }
       }
 
-      return { likes: null, views: null };
+      return { likes, views };
     }
 
     function scheduleDebouncedMetricsPersist() {
@@ -1678,7 +1695,7 @@
       updateCardMetricsDOM(reel);
 
       try {
-        const detected = await fetchReelHtmlViaProxy(reel.shortcode);
+        const detected = await fetchReelMetricsAutomatically(reel.shortcode);
         reel.metricsCheckedAt = new Date().toISOString();
 
         let changed = false;
@@ -1709,7 +1726,7 @@
         if (hasLikes && hasViews) return false;
         if (r.metricsCheckedAt) {
           const elapsed = Date.now() - new Date(r.metricsCheckedAt).getTime();
-          if (elapsed < 12 * 60 * 60 * 1000) return false;
+          if (elapsed < 6 * 60 * 60 * 1000) return false;
         }
         return true;
       });
@@ -1717,7 +1734,7 @@
       if (candidates.length === 0) return;
 
       let cursor = 0;
-      const concurrency = 2;
+      const concurrency = 3;
       const runWorker = async () => {
         while (cursor < candidates.length) {
           const item = candidates[cursor++];
