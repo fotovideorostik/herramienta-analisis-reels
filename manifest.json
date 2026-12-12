@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-12T19:38:34.770Z",
+  "lastUpdated": "2026-12-12T19:39:26.374Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -43,6 +43,11 @@
     {
       "id": "efectos-ia",
       "label": "Efectos IA",
+      "color": "rose"
+    },
+    {
+      "id": "necesita-mucho-desarrollo",
+      "label": "Necesita MUCHO desarrollo",
       "color": "rose"
     }
   ],
@@ -1866,10 +1871,11 @@
       "reviewed": true,
       "tags": [
         "efectos-ia",
-        "top-of-funnel"
+        "top-of-funnel",
+        "necesita-mucho-desarrollo"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:02.099Z",
-      "updatedAt": "2026-12-12T19:38:34.412Z"
+      "updatedAt": "2026-12-12T19:39:25.446Z"
     },
     {
       "id": "reel_DgxO2ZUAohX",
