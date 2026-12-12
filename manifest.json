@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-12T19:41:06.134Z",
+  "lastUpdated": "2026-12-12T19:41:21.956Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -49,6 +49,11 @@
       "id": "necesita-mucho-desarrollo",
       "label": "Necesita MUCHO desarrollo",
       "color": "rose"
+    },
+    {
+      "id": "humor",
+      "label": "Humor",
+      "color": "emerald"
     }
   ],
   "reels": [
@@ -1806,11 +1811,12 @@
       "comment": "",
       "reviewed": true,
       "tags": [
-        "top-of-funnel"
+        "top-of-funnel",
+        "humor"
       ],
       "metricsCheckedAt": "2026-12-11T12:15:12.890Z",
       "likes": 1,
-      "updatedAt": "2026-12-12T19:41:05.210Z"
+      "updatedAt": "2026-12-12T19:41:21.036Z"
     },
     {
       "id": "reel_DfPqgosClcZ",
