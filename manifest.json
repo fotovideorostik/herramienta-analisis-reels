@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "lastUpdated": "2026-12-11T14:49:12.013Z",
+  "lastUpdated": "2026-12-12T19:38:32.921Z",
   "security": {
     "editorPasswordHash": "5398d733690ac405f1932b3660fa4f33278181cd3edd5408ace633eab7118073"
   },
@@ -1863,9 +1863,12 @@
       "sharedAt": "2026-12-08T11:58:00.000Z",
       "importedAt": "2026-12-11T11:24:20.515Z",
       "comment": "",
-      "reviewed": false,
-      "tags": [],
-      "metricsCheckedAt": "2026-12-11T12:15:02.099Z"
+      "reviewed": true,
+      "tags": [
+        "efectos-ia"
+      ],
+      "metricsCheckedAt": "2026-12-11T12:15:02.099Z",
+      "updatedAt": "2026-12-12T19:38:31.991Z"
     },
     {
       "id": "reel_DgxO2ZUAohX",
